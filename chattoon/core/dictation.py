@@ -151,10 +151,25 @@ def _load_model():
             except ImportError as e:
                 raise DictationError("no-engine") from e
             # int8 on CPU: fast enough for a sentence, light beside Ollama.
-            # The model (~500 MB) downloads once, on first use, into the
-            # Hugging Face cache; after that dictation is fully offline.
-            _model = WhisperModel(MODEL, device="cpu", compute_type="int8")
+            # The model (~500 MB) downloads once into the Hugging Face cache
+            # (ideally during `extras install dictation`, see download_model);
+            # after that dictation is fully offline. The download site can
+            # rate-limit (HTTP 429), so surface that as its own error instead
+            # of letting it look like a microphone problem.
+            try:
+                _model = WhisperModel(MODEL, device="cpu", compute_type="int8")
+            except Exception as e:
+                raise DictationError("model-download", str(e)) from e
         return _model
+
+
+def download_model() -> None:
+    """Fetch the voice model now, so first use on a live never waits on it.
+
+    Called by ``chattoon extras install dictation``; safe to re-run, the
+    Hugging Face cache keeps whatever already downloaded.
+    """
+    _load_model()
 
 
 def transcribe(path: str | Path, language: str = "pt") -> str:

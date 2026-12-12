@@ -74,13 +74,20 @@ class Dictation(Controller):
         language = (self.settings.ai.reply_language or "pt").split("-")[0]
 
         async def run() -> None:
+            failed = False
             try:
                 text = await asyncio.to_thread(core.transcribe, path, language)
-            except core.DictationError:
-                self.toast(self.tr("Voice dictation is not installed yet. Run: chattoon extras install dictation"),
-                           "error")
+            except core.DictationError as e:
+                failed = True
+                if e.code == "model-download":
+                    self.toast(self.tr("Could not download the voice model yet. Wait a few minutes and try again, or run: chattoon extras install dictation"),
+                               "error")
+                else:
+                    self.toast(self.tr("Voice dictation is not installed yet. Run: chattoon extras install dictation"),
+                               "error")
                 text = ""
-            except Exception:  # model download failure, corrupt audio…
+            except Exception:  # corrupt audio…
+                failed = True
                 self.toast(self.tr("Could not transcribe that. Check the microphone and try again."), "error")
                 text = ""
             finally:
@@ -90,7 +97,7 @@ class Dictation(Controller):
                 self._set_state("idle")
                 if text:
                     self.textReady.emit(target, text)
-                else:
+                elif not failed:
                     self.toast(self.tr("I did not understand that. Try again."), "error")
             self.later(deliver)
         self.submit(run())

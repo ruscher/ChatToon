@@ -1457,6 +1457,7 @@ PT_BR.update({
     "Could not start the microphone.": "Não foi possível iniciar o microfone.",
     "I did not hear anything. Try again, closer to the microphone.": "Não ouvi nada. Tente de novo, mais perto do microfone.",
     "Could not transcribe that. Check the microphone and try again.": "Não foi possível transcrever. Confira o microfone e tente de novo.",
+    "Could not download the voice model yet. Wait a few minutes and try again, or run: chattoon extras install dictation": "Ainda não foi possível baixar o modelo de voz. Espere alguns minutos e tente de novo, ou rode: chattoon extras install dictation",
     "I did not understand that. Try again.": "Não entendi. Tente de novo.",
 })
 

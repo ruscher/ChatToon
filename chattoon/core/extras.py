@@ -55,4 +55,20 @@ def install(name: str) -> int:
         result = subprocess.run(command, check=False)
         if result.returncode != 0:
             return result.returncode
+    if name == "dictation":
+        # Fetch the voice model (~500 MB) here, in the terminal, instead of
+        # on the first click during a live. Re-running this command resumes
+        # from the cache, which is also the fix when the download site
+        # rate-limits (HTTP 429).
+        from . import dictation
+
+        print("Downloading the voice model (one time, ~500 MB)…", flush=True)
+        try:
+            dictation.download_model()
+        except dictation.DictationError as e:
+            print(f"Could not download the voice model yet: {e.detail or e.code}")
+            print("Wait a few minutes and run the same command again; "
+                  "whatever already downloaded is kept.")
+            return 1
+        print("Voice model ready. Dictation now works offline.")
     return 0

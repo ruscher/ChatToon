@@ -113,6 +113,34 @@ def test_extras_include_dictation():
     assert commands[1][-1].startswith("faster-whisper")
 
 
+def test_model_download_failure_has_its_own_code(monkeypatch):
+    # e.g. Hugging Face answering HTTP 429 on the first download
+    fake = SimpleNamespace(WhisperModel=lambda *a, **kw: (_ for _ in ()).throw(RuntimeError("429")))
+    monkeypatch.setitem(sys.modules, "faster_whisper", fake)
+    monkeypatch.setattr(dictation, "_model", None)
+    with pytest.raises(dictation.DictationError) as error:
+        dictation.download_model()
+    assert error.value.code == "model-download"
+    assert "429" in error.value.detail
+
+
+def test_install_dictation_downloads_model_and_reports_rate_limit(monkeypatch, capsys):
+    from chattoon.core import extras
+    monkeypatch.setattr(extras.subprocess, "run",
+                        lambda command, check=False: SimpleNamespace(returncode=0))
+    calls = []
+    monkeypatch.setattr(dictation, "download_model", lambda: calls.append(True))
+    assert extras.install("dictation") == 0
+    assert calls == [True]
+    assert "Voice model ready" in capsys.readouterr().out
+
+    def rate_limited():
+        raise dictation.DictationError("model-download", "HTTP 429")
+    monkeypatch.setattr(dictation, "download_model", rate_limited)
+    assert extras.install("dictation") == 1
+    assert "run the same command again" in capsys.readouterr().out
+
+
 def test_cli_accepts_dictation_extra():
     from chattoon.cli import _parser
     args = _parser().parse_args(["extras", "install", "dictation"])
