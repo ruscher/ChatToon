@@ -43,6 +43,19 @@ def test_served_code_rewrites_builtin_imports():
     assert "../../" not in served
 
 
+def test_fetch_from_link(monkeypatch):
+    import io
+    assert custom_character.raw_url(
+        "https://github.com/pedro-tj/chattoon-personagens/blob/main/zebra.js"
+    ) == "https://raw.githubusercontent.com/pedro-tj/chattoon-personagens/main/zebra.js"
+    monkeypatch.setattr(custom_character.urllib.request, "urlopen",
+                        lambda request, timeout=0: io.BytesIO(ZEBRA.encode()))
+    assert custom_character.fetch("https://example.com/zebra.js") == ZEBRA
+    with pytest.raises(custom_character.CustomCharacterError) as e:
+        custom_character.fetch("http://example.com/zebra.js")
+    assert e.value.code == "bad-url"
+
+
 def test_custom_is_in_the_cast():
     from chattoon.core.characters import CHARACTERS, get_character
     assert get_character("custom").id == "custom"

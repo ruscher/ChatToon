@@ -114,6 +114,15 @@ PT_BR = {
     "When in doubt, ask whoever sent it to share it as a pull request instead, so it can be reviewed.":
         "Na dúvida, peça para quem enviou compartilhar como pull request, para o código poder ser revisado.",
     "I trust it, save": "Confio, pode salvar",
+    "…or paste a link to a character file (e.g. on GitHub)": "…ou cole um link para um arquivo de personagem (ex.: no GitHub)",
+    "Import from link": "Importar de um link",
+    "That link does not look right. Paste an https link to a character file.":
+        "Esse link não parece certo. Cole um link https para um arquivo de personagem.",
+    "Could not download from that link. Check it and try again.":
+        "Não consegui baixar desse link. Confere o endereço e tenta de novo.",
+    "That link is not a text code file.": "Esse link não é um arquivo de código em texto.",
+    "Code downloaded. Read it below, then save if you trust it.":
+        "Código baixado. Lê ele abaixo e salva se confiar.",
     "Dark": "Escuro",
     "Dashboard": "Painel",
     "Default colour": "Cor padrão",

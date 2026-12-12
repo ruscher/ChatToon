@@ -11,7 +11,9 @@ the interface says so before saving.
 from __future__ import annotations
 
 import re
+import urllib.request
 from pathlib import Path
+from urllib.parse import urlparse
 
 from .config import data_dir
 
@@ -52,6 +54,33 @@ def validate(code: str) -> None:
     if not re.search(r"class\s+\w+\s+extends\s+Character\b", code) \
             and "export default" not in code:
         raise CustomCharacterError("no-character-class")
+
+
+def raw_url(url: str) -> str:
+    """A GitHub file page becomes its raw address; anything else stays as-is."""
+    match = re.match(r"https://github\.com/([^/]+/[^/]+)/blob/(.+)", url.strip())
+    return f"https://raw.githubusercontent.com/{match.group(1)}/{match.group(2)}" if match else url.strip()
+
+
+def fetch(url: str) -> str:
+    """Download character code from a link the streamer pasted (HTTPS only)."""
+    url = raw_url(url)
+    if urlparse(url).scheme != "https":
+        raise CustomCharacterError("bad-url")
+    try:
+        request = urllib.request.Request(url, headers={"User-Agent": "ChatToon"})
+        with urllib.request.urlopen(request, timeout=20) as response:
+            data = response.read(MAX_BYTES + 1)
+    except Exception as e:
+        raise CustomCharacterError("download-failed", str(e)) from e
+    if len(data) > MAX_BYTES:
+        raise CustomCharacterError("too-large")
+    try:
+        code = data.decode("utf-8")
+    except UnicodeDecodeError as e:
+        raise CustomCharacterError("not-text") from e
+    validate(code)
+    return code
 
 
 def save(code: str) -> Path:

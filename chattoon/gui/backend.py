@@ -82,6 +82,7 @@ class Backend(QObject):
     suggestionChanged = Signal()  # the assistant's proposal for one field
     probeFinished = Signal(str, "QVariantMap")  # source id (or "draft"), result
     toast = Signal(str, str)  # message, kind (info | success | error)
+    customCodeFetched = Signal(str)  # character code downloaded from a link, for review
     _event = Signal(str, "QVariant")  # engine thread -> GUI thread
 
     def __init__(self, settings: Settings | None = None, engine: ChatToonEngine | None = None, parent=None):
@@ -486,6 +487,33 @@ class Backend(QObject):
     @Slot(result=str)
     def customCharacterCode(self) -> str:  # noqa: N802
         return custom_character.load()
+
+    @Slot(str)
+    def fetchCustomCharacter(self, url: str) -> None:  # noqa: N802
+        """Download character code from a link into the editor, for review.
+
+        Nothing is saved or run here: the streamer reads the code in the
+        field and still confirms trust before saving, as with pasted code.
+        """
+        async def run() -> None:
+            try:
+                code = await asyncio.to_thread(custom_character.fetch, url)
+            except custom_character.CustomCharacterError as e:
+                messages = {
+                    "bad-url": self.tr("That link does not look right. Paste an https link to a character file."),
+                    "download-failed": self.tr("Could not download from that link. Check it and try again."),
+                    "too-large": self.tr("That code is too large for a character."),
+                    "not-text": self.tr("That link is not a text code file."),
+                    "no-character-class": self.tr(
+                        "No character found in that code: it needs a class extending Character, "
+                        "like the built-in characters."),
+                }
+                self.notify(messages.get(e.code, e.code), "error")
+                return
+            self.customCodeFetched.emit(code)
+            self.notify(self.tr("Code downloaded. Read it below, then save if you trust it."), "success")
+
+        self.runtime.submit(run())
 
     @Slot(str, str, str)
     def saveCustomCharacter(self, name: str, base_id: str, code: str) -> None:  # noqa: N802
