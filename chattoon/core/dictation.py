@@ -11,17 +11,35 @@ computer and the temporary recording is deleted after transcription.
 from __future__ import annotations
 
 import importlib.util
+import os
 import shutil
 import subprocess
 import tempfile
 import threading
+import urllib.request
 from pathlib import Path
 
 from . import extras
+from .config import data_dir
 
 # small enough to run beside Ollama on a modest machine, good Portuguese
 MODEL = "small"
 MAX_SECONDS = 60
+
+# The model files, fetched directly instead of through the Hugging Face API:
+# the API rate-limits anonymous lookups (HTTP 429) long before the file CDN
+# does, and a local folder needs no lookup at all once downloaded.
+_MODEL_REPO = "Systran/faster-whisper-small"
+_MODEL_FILES = ("config.json", "tokenizer.json", "vocabulary.txt", "model.bin")
+
+
+def model_dir() -> Path:
+    return data_dir() / "models" / "faster-whisper-small"
+
+
+def _model_ready(path: Path) -> bool:
+    return all((path / name).is_file() and (path / name).stat().st_size > 0
+               for name in _MODEL_FILES)
 
 # recorder command templates, best first; {path} is the .wav to write (16 kHz mono)
 _RECORDERS = (
@@ -83,7 +101,6 @@ class Recorder:
             return
         fd, name = tempfile.mkstemp(prefix="chattoon-dictation-", suffix=".wav")
         Path(name).unlink(missing_ok=True)  # recorders create/truncate it themselves
-        import os
         os.close(fd)
         self._path = Path(name)
         command = recorder_command(self._path)
@@ -151,25 +168,56 @@ def _load_model():
             except ImportError as e:
                 raise DictationError("no-engine") from e
             # int8 on CPU: fast enough for a sentence, light beside Ollama.
-            # The model (~500 MB) downloads once into the Hugging Face cache
-            # (ideally during `extras install dictation`, see download_model);
-            # after that dictation is fully offline. The download site can
-            # rate-limit (HTTP 429), so surface that as its own error instead
-            # of letting it look like a microphone problem.
+            # The model (~500 MB) lives in our own data folder (downloaded
+            # ideally during `extras install dictation`, see download_model);
+            # after that dictation is fully offline and never consults the
+            # download site again. A failed download is its own error, so it
+            # never looks like a microphone problem.
             try:
-                _model = WhisperModel(MODEL, device="cpu", compute_type="int8")
+                path = download_model()
+                _model = WhisperModel(str(path), device="cpu", compute_type="int8")
+            except DictationError:
+                raise
             except Exception as e:
                 raise DictationError("model-download", str(e)) from e
         return _model
 
 
-def download_model() -> None:
-    """Fetch the voice model now, so first use on a live never waits on it.
+def download_model() -> Path:
+    """Fetch the voice model files into the data folder; returns the folder.
 
-    Called by ``chattoon extras install dictation``; safe to re-run, the
-    Hugging Face cache keeps whatever already downloaded.
+    Called by ``chattoon extras install dictation`` so first use on a live
+    never waits on it. Safe to re-run: files already present are kept, so a
+    rate-limited or interrupted download resumes where it stopped. Files are
+    fetched directly from the CDN, bypassing the Hugging Face API whose
+    anonymous lookups rate-limit (HTTP 429) in practice.
     """
-    _load_model()
+    path = model_dir()
+    if _model_ready(path):
+        return path
+    # A model already fetched into the Hugging Face cache (e.g. by an older
+    # build) is just as good; use it instead of downloading 500 MB again.
+    cache = Path.home() / ".cache" / "huggingface" / "hub" / \
+        "models--Systran--faster-whisper-small" / "snapshots"
+    if cache.is_dir():
+        for snapshot in sorted(cache.iterdir()):
+            if _model_ready(snapshot):
+                return snapshot
+    path.mkdir(parents=True, exist_ok=True)
+    for name in _MODEL_FILES:
+        target = path / name
+        if target.is_file() and target.stat().st_size > 0:
+            continue
+        url = f"https://huggingface.co/{_MODEL_REPO}/resolve/main/{name}"
+        partial = target.with_suffix(target.suffix + ".part")
+        try:
+            with urllib.request.urlopen(url) as response, open(partial, "wb") as out:
+                shutil.copyfileobj(response, out)
+        except Exception as e:
+            partial.unlink(missing_ok=True)
+            raise DictationError("model-download", str(e)) from e
+        partial.replace(target)
+    return path
 
 
 def transcribe(path: str | Path, language: str = "pt") -> str:

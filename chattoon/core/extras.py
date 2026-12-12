@@ -17,8 +17,10 @@ from .config import data_dir
 
 # pinned: the TikTok connector is written and tested against this API
 PACKAGES = {"tiktok": ["TikTokLive==7.0.1"],
-            # local voice dictation for the dashboard fields (core/dictation.py)
-            "dictation": ["faster-whisper>=1.0"]}
+            # local voice dictation for the dashboard fields (core/dictation.py);
+            # av<19: PyAV 19 removed av.open(metadata_errors=...), which
+            # faster-whisper 1.2.x still passes, breaking every transcription
+            "dictation": ["faster-whisper>=1.0", "av<19"]}
 
 
 def venv_dir() -> Path:

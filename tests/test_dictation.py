@@ -109,19 +109,44 @@ def test_transcribe_joins_segments(monkeypatch):
 def test_extras_include_dictation():
     from chattoon.core import extras
     assert any("faster-whisper" in pkg for pkg in extras.PACKAGES["dictation"])
+    # PyAV 19 breaks faster-whisper 1.2.x audio decoding; keep it below 19
+    assert "av<19" in extras.PACKAGES["dictation"]
     commands = extras.install_commands("dictation")
-    assert commands[1][-1].startswith("faster-whisper")
+    assert any("faster-whisper" in part for part in commands[1])
 
 
-def test_model_download_failure_has_its_own_code(monkeypatch):
-    # e.g. Hugging Face answering HTTP 429 on the first download
-    fake = SimpleNamespace(WhisperModel=lambda *a, **kw: (_ for _ in ()).throw(RuntimeError("429")))
-    monkeypatch.setitem(sys.modules, "faster_whisper", fake)
-    monkeypatch.setattr(dictation, "_model", None)
+def test_model_download_failure_has_its_own_code(monkeypatch, tmp_path):
+    # e.g. the download site answering HTTP 429
+    monkeypatch.setattr(dictation, "model_dir", lambda: tmp_path / "model")
+    monkeypatch.setattr(dictation.Path, "home", classmethod(lambda cls: tmp_path))
+
+    def refuse(url):
+        raise OSError("HTTP Error 429")
+    monkeypatch.setattr(dictation.urllib.request, "urlopen", refuse)
     with pytest.raises(dictation.DictationError) as error:
         dictation.download_model()
     assert error.value.code == "model-download"
     assert "429" in error.value.detail
+
+
+def test_model_download_fetches_files_directly_and_keeps_existing(monkeypatch, tmp_path):
+    import io
+    target = tmp_path / "model"
+    target.mkdir()
+    (target / "config.json").write_text("{}")  # already there: kept, not refetched
+    monkeypatch.setattr(dictation, "model_dir", lambda: target)
+    monkeypatch.setattr(dictation.Path, "home", classmethod(lambda cls: tmp_path))
+    fetched = []
+
+    def fake_open(url):
+        fetched.append(url.rsplit("/", 1)[-1])
+        return io.BytesIO(b"x")
+    monkeypatch.setattr(dictation.urllib.request, "urlopen", fake_open)
+    assert dictation.download_model() == target
+    assert fetched == ["tokenizer.json", "vocabulary.txt", "model.bin"]
+    # second run: everything present, nothing fetched
+    assert dictation.download_model() == target
+    assert fetched == ["tokenizer.json", "vocabulary.txt", "model.bin"]
 
 
 def test_install_dictation_downloads_model_and_reports_rate_limit(monkeypatch, capsys):
