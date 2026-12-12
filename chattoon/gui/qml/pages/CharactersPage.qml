@@ -269,7 +269,14 @@ Page {
         AppButton {
             compact: true; variant: "primary"; iconName: "check"
             text: qsTr("Save and put on air")
-            onClicked: backend.saveCustomCharacter(customName.text, customBase.current, customCode.text)
+            onClicked: win.ask({
+                title: qsTr("Do you trust this code?"),
+                message: qsTr("Character code is a program: it runs on this computer, inside the overlay, with access to what the overlay can reach. Only continue if you wrote it yourself or fully trust who sent it — the same care as installing software from the internet."),
+                details: [qsTr("Code from strangers can try to read your files or your stream keys."),
+                          qsTr("When in doubt, ask whoever sent it to share it as a pull request instead, so it can be reviewed.")],
+                confirm: qsTr("I trust it, save"),
+                danger: true, icon: "shield"
+            }, function () { backend.saveCustomCharacter(customName.text, customBase.current, customCode.text) })
         }
     }
 
