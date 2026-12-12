@@ -127,7 +127,8 @@ function frameDesktop() {
 
 function applyConfig(next) {
   const qualityChanged = next.quality && next.quality !== config.quality;
-  const characterChanged = next.character && (next.character !== config.character || next.color !== config.color);
+  const characterChanged = next.character && (next.character !== config.character || next.color !== config.color
+    || (next.character === "custom" && next.customVersion !== config.customVersion));
   Object.assign(config, next);
   if (role === "desktop") Object.assign(config, DESKTOP, { showBubble: params.get("bubble") !== "0" });
   if (qualityChanged) createRenderer();
@@ -153,11 +154,34 @@ function applyConfig(next) {
 
 let loadToken = 0;
 
-function loadCharacter() {
+async function characterClass(id) {
+  if (id !== "custom") return CHARACTERS[id] || Worm;
+  // Code the streamer pasted, served beside this page under the overlay
+  // token. Any failure (missing, syntax error, no character class) falls
+  // back to Worm so a bad paste never leaves the stream without a character.
+  try {
+    const mod = await import(`../../custom-character.js?v=${config.customVersion || 0}`);
+    const Cls = mod.default || Object.values(mod).find(v => typeof v === "function");
+    if (!Cls) throw new Error("no character class exported");
+    return Cls;
+  } catch (e) {
+    console.warn("custom character failed, using Worm:", e);
+    return Worm;
+  }
+}
+
+async function loadCharacter() {
   const token = ++loadToken;
   const id = config.character;
-  const Cls = CHARACTERS[id] || Worm;
-  const next = new Cls({ color: config.color || undefined, quality: config.quality });
+  const Cls = await characterClass(id);
+  if (token !== loadToken) return; // a newer switch won while loading
+  let next;
+  try {
+    next = new Cls({ color: config.color || undefined, quality: config.quality });
+  } catch (e) {
+    console.warn("custom character crashed, using Worm:", e);
+    next = new Worm({ color: config.color || undefined, quality: config.quality });
+  }
   next.configure(animationConfig());
   const swap = () => {
     if (token !== loadToken) { next.dispose(); return; } // a newer switch won
