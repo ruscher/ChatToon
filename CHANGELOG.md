@@ -1,5 +1,13 @@
 # Changelog
 
+## Não lançado
+
+- Ditado por voz no Painel: botão de microfone ao lado dos campos “Fale com o
+  personagem” e “Fazer falar exatamente isto”. Clique, fale, clique de novo e o
+  texto transcrito (localmente, com faster-whisper) aparece no campo para
+  revisar antes de enviar. Recurso opcional:
+  `chattoon extras install dictation`.
+
 ## 3.0.0 — 2026-10-17
 
 **Where the character appears**

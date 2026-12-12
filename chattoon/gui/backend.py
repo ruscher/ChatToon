@@ -36,6 +36,7 @@ from .character_window import CharacterWindow
 from .connectivity import Connectivity
 from .feed import ChatFeedFilter, ChatFeedModel, row_from_message
 from .session_report import SessionReport
+from .dictation import Dictation
 from .voice_center import VoiceCenter
 
 log = logging.getLogger(__name__)
@@ -121,6 +122,7 @@ class Backend(QObject):
         self.remember_secret(self.settings.overlay.token)
         self.ai = OllamaCenter(self)
         self.voices = VoiceCenter(self)
+        self._dictation = Dictation(self)
         self.net = Connectivity(self)
         self.session = SessionReport(self)
         self.window = CharacterWindow(self)
@@ -321,6 +323,7 @@ class Backend(QObject):
     feed = Property(QObject, lambda self: self._feed_filter, constant=True)
     aiCenter = Property(QObject, lambda self: self.ai, constant=True)  # noqa: N815
     voiceCenter = Property(QObject, lambda self: self.voices, constant=True)  # noqa: N815
+    dictation = Property(QObject, lambda self: self._dictation, constant=True)
     connectivity = Property(QObject, lambda self: self.net, constant=True)
     sessionReport = Property(QObject, lambda self: self.session, constant=True)  # noqa: N815
     characterWindow = Property(QObject, lambda self: self.window, constant=True)  # noqa: N815

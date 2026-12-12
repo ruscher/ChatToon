@@ -1446,6 +1446,20 @@ PT_BR.update({
     "Kick changed its public chat socket, so the unofficial reader stopped working. Use the official webhook mode with your own Kick app (Accounts below), or update ChatToon.": "O Kick mudou o socket público do chat, então o leitor não oficial parou de funcionar. Use o modo oficial com webhooks e o seu próprio app do Kick (Contas, abaixo), ou atualize o ChatToon.",
 })
 
+# voice dictation on the dashboard fields
+PT_BR.update({
+    "Dictate by voice": "Ditar por voz",
+    "Dictate by voice: click, speak, click again": "Ditar por voz: clique, fale e clique de novo",
+    "Listening… click to stop and write it in the field": "Ouvindo… clique para parar e escrever no campo",
+    "Transcribing…": "Transcrevendo…",
+    "Voice dictation is not installed yet. Run: chattoon extras install dictation": "O ditado por voz ainda não está instalado. Rode: chattoon extras install dictation",
+    "No microphone recorder found (install pipewire, pulseaudio-utils or alsa-utils).": "Nenhum gravador de microfone encontrado (instale pipewire, pulseaudio-utils ou alsa-utils).",
+    "Could not start the microphone.": "Não foi possível iniciar o microfone.",
+    "I did not hear anything. Try again, closer to the microphone.": "Não ouvi nada. Tente de novo, mais perto do microfone.",
+    "Could not transcribe that. Check the microphone and try again.": "Não foi possível transcrever. Confira o microfone e tente de novo.",
+    "I did not understand that. Try again.": "Não entendi. Tente de novo.",
+})
+
 
 # One word for the character everywhere: older strings said "avatar", the newer ones
 # "personagem" (as on the Characters page). Masculine in both, so articles still agree.

@@ -1,4 +1,4 @@
-"""Optional libraries that distributions do not package (today: TikTokLive).
+"""Optional libraries that distributions do not package (TikTokLive, faster-whisper).
 
 They live in a private virtual environment, ``~/.local/share/chattoon/extras``, created
 with ``--system-site-packages`` so it reuses the system Python and PySide6. Nothing is
@@ -16,7 +16,9 @@ from pathlib import Path
 from .config import data_dir
 
 # pinned: the TikTok connector is written and tested against this API
-PACKAGES = {"tiktok": ["TikTokLive==7.0.1"]}
+PACKAGES = {"tiktok": ["TikTokLive==7.0.1"],
+            # local voice dictation for the dashboard fields (core/dictation.py)
+            "dictation": ["faster-whisper>=1.0"]}
 
 
 def venv_dir() -> Path:

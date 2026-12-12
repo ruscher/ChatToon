@@ -19,6 +19,17 @@ Page {
         AppButton { iconName: "file"; text: qsTr("Session report"); visible: backend.sessionReport.report.state !== "none"; onClicked: win.openReport() }
     ]
 
+    Connections {
+        target: backend.dictation
+        function onTextReady(target, text) {
+            const field = target === "message" ? message : target === "phrase" ? phrase : null
+            if (!field) return
+            field.text = field.text ? field.text.replace(/\s+$/, "") + " " + text : text
+            field.forceActiveFocus()
+            field.cursorPosition = field.text.length
+        }
+    }
+
     readonly property var enabledSources: backend.sources.filter(s => s.enabled)
     readonly property int connectedSources: enabledSources.filter(s => s.status.state === "connected").length
     function chatValue() {
@@ -237,6 +248,7 @@ Page {
                     placeholderText: qsTr("Good morning! I just got here!")
                     onAccepted: send.clicked()
                 }
+                MicButton { target: "message" }
                 AppButton {
                     id: send
                     variant: "primary"
@@ -255,6 +267,7 @@ Page {
                 Layout.fillWidth: true
                 spacing: 8
                 AppTextField { id: phrase; Layout.fillWidth: true; iconName: "mic"; placeholderText: qsTr("Make it say exactly this…"); onAccepted: sayBtn.clicked() }
+                MicButton { target: "phrase" }
                 AppButton { id: sayBtn; iconName: "volume"; text: qsTr("Say"); onClicked: { backend.say(phrase.text, "happy"); phrase.text = "" } }
             }
             Flow {

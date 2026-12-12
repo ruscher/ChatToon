@@ -1,0 +1,121 @@
+"""Voice dictation: recorder choice, recording lifecycle, transcription glue."""
+
+import subprocess
+import sys
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+
+from chattoon.core import dictation
+
+
+def test_recorder_command_prefers_pipewire(monkeypatch):
+    monkeypatch.setattr(dictation.shutil, "which", lambda name: f"/usr/bin/{name}")
+    command = dictation.recorder_command("/tmp/x.wav")
+    assert command[0] == "pw-record"
+    assert command[-1] == "/tmp/x.wav"
+    assert "16000" in command
+
+
+def test_recorder_command_falls_back_and_reports_missing(monkeypatch):
+    monkeypatch.setattr(dictation.shutil, "which",
+                        lambda name: "/usr/bin/arecord" if name == "arecord" else None)
+    assert dictation.recorder_command("/tmp/x.wav")[0] == "arecord"
+    monkeypatch.setattr(dictation.shutil, "which", lambda name: None)
+    assert dictation.recorder_command("/tmp/x.wav") is None
+    assert dictation.missing() == "recorder"
+
+
+def test_missing_engine_when_recorder_present(monkeypatch):
+    monkeypatch.setattr(dictation.shutil, "which", lambda name: f"/usr/bin/{name}")
+    monkeypatch.setattr(dictation.importlib.util, "find_spec", lambda name: None)
+    assert dictation.missing() == "engine"
+    assert not dictation.available()
+
+
+class FakeProc:
+    """A recorder that writes a plausible .wav when terminated."""
+
+    def __init__(self, command, **kw):
+        self.path = Path(command[-1])
+        self.path.write_bytes(b"RIFF" + b"\0" * 4096)
+        self.terminated = False
+
+    def poll(self):
+        return None if not self.terminated else 0
+
+    def terminate(self):
+        self.terminated = True
+
+    def wait(self, timeout=None):
+        return 0
+
+    def kill(self):
+        self.terminated = True
+
+
+def test_recorder_start_stop_returns_wav(monkeypatch):
+    monkeypatch.setattr(dictation.shutil, "which", lambda name: f"/usr/bin/{name}")
+    monkeypatch.setattr(dictation.subprocess, "Popen", FakeProc)
+    recorder = dictation.Recorder()
+    recorder.start()
+    assert recorder.recording
+    path = recorder.stop()
+    assert path.is_file() and path.stat().st_size > 1024
+    path.unlink()
+
+
+def test_recorder_cancel_deletes_audio(monkeypatch):
+    monkeypatch.setattr(dictation.shutil, "which", lambda name: f"/usr/bin/{name}")
+    procs = []
+
+    def make(command, **kw):
+        proc = FakeProc(command, **kw)
+        procs.append(proc)
+        return proc
+
+    monkeypatch.setattr(dictation.subprocess, "Popen", make)
+    recorder = dictation.Recorder()
+    recorder.start()
+    recorder.cancel()
+    assert not procs[0].path.exists()
+    assert not recorder.recording
+
+
+def test_recorder_without_audio_raises(monkeypatch):
+    monkeypatch.setattr(dictation.shutil, "which", lambda name: f"/usr/bin/{name}")
+
+    class SilentProc(FakeProc):
+        def __init__(self, command, **kw):
+            self.path = Path(command[-1])
+            self.terminated = False
+
+    monkeypatch.setattr(dictation.subprocess, "Popen", SilentProc)
+    recorder = dictation.Recorder()
+    recorder.start()
+    with pytest.raises(dictation.DictationError) as error:
+        recorder.stop()
+    assert error.value.code == "no-audio"
+
+
+def test_transcribe_joins_segments(monkeypatch):
+    segments = [SimpleNamespace(text=" Bom dia, "), SimpleNamespace(text="acabei de chegar! ")]
+    fake_model = SimpleNamespace(transcribe=lambda path, **kw: (segments, None))
+    monkeypatch.setattr(dictation, "_load_model", lambda: fake_model)
+    assert dictation.transcribe("/tmp/x.wav", "pt") == "Bom dia, acabei de chegar!"
+
+
+def test_extras_include_dictation():
+    from chattoon.core import extras
+    assert any("faster-whisper" in pkg for pkg in extras.PACKAGES["dictation"])
+    commands = extras.install_commands("dictation")
+    assert commands[1][-1].startswith("faster-whisper")
+
+
+def test_cli_accepts_dictation_extra():
+    from chattoon.cli import _parser
+    args = _parser().parse_args(["extras", "install", "dictation"])
+    assert args.name == "dictation"
+    assert sys.executable  # silence unused-import style checkers in this file
+    assert subprocess  # idem
