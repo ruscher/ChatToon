@@ -259,12 +259,33 @@ Page {
                 onClicked: { backend.removeCustomCharacter(); customCode.text = "" }
             }
         }
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 6
+            AppTextField {
+                id: customUrl
+                Layout.fillWidth: true
+                placeholderText: qsTr("…or paste a link to a character file (e.g. on GitHub)")
+                onAccepted: fetchBtn.clicked()
+            }
+            AppButton {
+                id: fetchBtn
+                compact: true; variant: "secondary"; iconName: "download"
+                text: qsTr("Import from link")
+                enabled: customUrl.text !== ""
+                onClicked: backend.fetchCustomCharacter(customUrl.text)
+            }
+        }
         AppTextArea {
             id: customCode
             Layout.fillWidth: true
             Layout.preferredHeight: 180
             placeholderText: qsTr("Paste the character code here…")
             Component.onCompleted: text = backend.customCharacterCode()
+            Connections {
+                target: backend
+                function onCustomCodeFetched(code) { customCode.text = code }
+            }
         }
         AppButton {
             compact: true; variant: "primary"; iconName: "check"
