@@ -272,7 +272,9 @@ class DisplaySettings:
 @dataclass
 class Settings:
     config_version: int = CONFIG_VERSION
-    character: str = "worm"  # worm | alien | tux | cat | owl | dog
+    character: str = "worm"  # worm | alien | tux | cat | owl | dog | custom
+    custom_character_name: str = ""  # display name of the pasted-code character
+    custom_character_base: str = "tux"  # whose settings the custom slot started from
     mode: str = "demo"  # demo | assisted | auto
     ui_language: str = "system"  # system | en | pt_BR
     theme: str = "system"  # system | dark | light

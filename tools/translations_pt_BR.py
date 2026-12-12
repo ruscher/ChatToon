@@ -90,6 +90,30 @@ PT_BR = {
     "Creativity": "Criatividade",
     "Creativity (temperature)": "Criatividade (temperatura)",
     "Custom": "Personalizado",
+    "Custom character": "Personagem personalizado",
+    "Custom character saved. It is on air now — check the preview.": "Personagem personalizado salvo. Ele já está no ar — confere a prévia.",
+    "Custom character removed.": "Personagem personalizado removido.",
+    "Paste character code (a class extending Character, like the built-in ones) and it joins the cast above, surviving updates. Only paste code you trust: it runs on this computer, in the overlay.":
+        "Cole o código do personagem (uma classe que estende Character, como os que já vêm no ChatToon) e ele entra no elenco acima, sobrevivendo às atualizações. Só cole código de quem você confia: ele roda neste computador, no overlay.",
+    "Paste the character code here…": "Cole o código do personagem aqui…",
+    "Paste the character code first.": "Cole o código do personagem primeiro.",
+    "That code is too large for a character.": "Esse código é grande demais para um personagem.",
+    "No character found in that code: it needs a class extending Character, like the built-in characters.":
+        "Nenhum personagem encontrado nesse código: precisa de uma classe que estende Character, como os personagens que já vêm no ChatToon.",
+    "Name, e.g. Zebra": "Nome, ex.: Zebra",
+    "Voice and personality start from:": "Voz e personalidade começam a partir de:",
+    "Remove custom character": "Remover personagem personalizado",
+    "Save and put on air": "Salvar e colocar no ar",
+    "Your own character": "Seu próprio personagem",
+    "Paste character code below and it joins the cast.": "Cole o código do personagem abaixo e ele entra no elenco.",
+    "Do you trust this code?": "Você confia neste código?",
+    "Character code is a program: it runs on this computer, inside the overlay, with access to what the overlay can reach. Only continue if you wrote it yourself or fully trust who sent it — the same care as installing software from the internet.":
+        "Código de personagem é um programa: ele roda neste computador, dentro do overlay, com acesso ao que o overlay alcança. Só continue se foi você que escreveu ou se confia totalmente em quem enviou — o mesmo cuidado de instalar um programa da internet.",
+    "Code from strangers can try to read your files or your stream keys.":
+        "Código de desconhecidos pode tentar ler seus arquivos ou suas chaves de transmissão.",
+    "When in doubt, ask whoever sent it to share it as a pull request instead, so it can be reviewed.":
+        "Na dúvida, peça para quem enviou compartilhar como pull request, para o código poder ser revisado.",
+    "I trust it, save": "Confio, pode salvar",
     "Dark": "Escuro",
     "Dashboard": "Painel",
     "Default colour": "Cor padrão",

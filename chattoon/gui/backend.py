@@ -15,7 +15,7 @@ from PySide6.QtCore import Property, QObject, QTimer, QUrl, Signal, Slot
 from PySide6.QtGui import QDesktopServices, QGuiApplication
 from PySide6.QtQml import QJSValue
 
-from ..core import extras, knowledge
+from ..core import custom_character, extras, knowledge
 from ..core.brain import apply_preset
 from ..core.config import AISettings, AnimationSettings, DisplaySettings, OverlaySettings, ReadingSettings, VoiceSettings
 from ..core.credentials import REDACTOR
@@ -397,8 +397,11 @@ class Backend(QObject):
             "cat": (self.tr("Orange cat"), self.tr("Sarcastic, clever and independent.")),
             "owl": (self.tr("Purple owl"), self.tr("Wise, observant and good-humoured.")),
             "dog": (self.tr("Beagle puppy"), self.tr("Cheerful, playful and full of energy.")),
+            "custom": (self.tr("Your own character"), self.tr("Paste character code below and it joins the cast.")),
         }
-        return [{"id": c.id, "name": c.name, "color": c.color, "preset": c.personality.preset,
+        return [{"id": c.id,
+                 "name": (self.settings.custom_character_name or self.tr("Custom")) if c.id == "custom" else c.name,
+                 "color": c.color, "preset": c.personality.preset,
                  "species": info.get(c.id, ("", ""))[0], "tagline": info.get(c.id, ("", ""))[1],
                  "persona": c.text(c.persona, lang), "example": c.text(c.examples, lang)[0][1],
                  "exampleIn": c.text(c.examples, lang)[0][0],
@@ -423,7 +426,7 @@ class Backend(QObject):
         }
         return labels.get(gesture, gesture)
 
-    characters = Property("QVariantList", _characters, constant=True)
+    characters = Property("QVariantList", _characters, notify=configChanged)
 
     # -- settings ----------------------------------------------------------
 
@@ -482,6 +485,45 @@ class Backend(QObject):
         self.settings.save()
         self.configChanged.emit()
         self.runtime.submit(self.engine.set_character(character_id))
+
+    @Slot(result=str)
+    def customCharacterCode(self) -> str:  # noqa: N802
+        return custom_character.load()
+
+    @Slot(str, str, str)
+    def saveCustomCharacter(self, name: str, base_id: str, code: str) -> None:  # noqa: N802
+        """Save pasted character code and put the custom character on air."""
+        try:
+            custom_character.save(code)
+        except custom_character.CustomCharacterError as e:
+            messages = {
+                "empty": self.tr("Paste the character code first."),
+                "too-large": self.tr("That code is too large for a character."),
+                "no-character-class": self.tr(
+                    "No character found in that code: it needs a class extending Character, "
+                    "like the built-in characters."),
+            }
+            self.toast.emit(messages.get(e.code, e.code), "error")
+            return
+        self.settings.custom_character_name = name.strip()
+        base = get_character(base_id)
+        if base.id != "custom" and "custom" not in self.settings.characters:
+            # first save: start from the chosen character's voice/personality
+            self.settings.custom_character_base = base.id
+            self.settings.characters["custom"] = base.default_settings(
+                self.settings.ai.reply_language)
+        self.settings.save()
+        self.selectCharacter("custom")
+        self.toast.emit(self.tr("Custom character saved. It is on air now — check the preview."),
+                        "success")
+
+    @Slot()
+    def removeCustomCharacter(self) -> None:  # noqa: N802
+        custom_character.remove()
+        if self.settings.character == "custom":
+            self.selectCharacter("worm")
+        self.configChanged.emit()
+        self.toast.emit(self.tr("Custom character removed."), "success")
 
     # -- streaming sources ---------------------------------------------------
 

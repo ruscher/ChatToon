@@ -352,7 +352,8 @@ def _pick(table: dict, language: str):
 
 def lines(character_id: str, language: str, extra: list[str] | None = None) -> list[Line]:
     """Every spontaneous line of a character, plus the streamer's own curiosities."""
-    bank = BANK.get(character_id) or {}
+    # the custom slot has no bank of its own yet: borrow Tux's generic lines
+    bank = BANK.get(character_id) or BANK.get("tux") or {}
     out = list(_pick(bank, language) if bank else [])
     for text in extra or []:
         text = " ".join(str(text).split())

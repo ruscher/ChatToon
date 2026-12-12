@@ -232,6 +232,54 @@ Page {
         }
     }
 
+    // --------------------------------------------------- custom character
+    Section {
+        title: qsTr("Custom character")
+        iconName: "wand"
+        description: qsTr("Paste character code (a class extending Character, like the built-in ones) and it joins the cast above, surviving updates. Only paste code you trust: it runs on this computer, in the overlay.")
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 6
+            AppTextField {
+                id: customName
+                Layout.preferredWidth: 200
+                placeholderText: qsTr("Name, e.g. Zebra")
+                text: cfg.custom_character_name || ""
+            }
+            Text { text: qsTr("Voice and personality start from:"); color: Theme.textMuted; font.pixelSize: 12 }
+            Segmented {
+                id: customBase
+                model: backend.characters.filter(c => c.id !== "custom").map(c => ({ value: c.id, label: c.name }))
+                current: cfg.custom_character_base || "tux"
+                onActivated: v => backend.setConfig("custom_character_base", v)
+            }
+            Item { Layout.fillWidth: true }
+            AppButton {
+                compact: true; variant: "ghost"; iconName: "x"; text: qsTr("Remove custom character")
+                onClicked: { backend.removeCustomCharacter(); customCode.text = "" }
+            }
+        }
+        AppTextArea {
+            id: customCode
+            Layout.fillWidth: true
+            Layout.preferredHeight: 180
+            placeholderText: qsTr("Paste the character code here…")
+            Component.onCompleted: text = backend.customCharacterCode()
+        }
+        AppButton {
+            compact: true; variant: "primary"; iconName: "check"
+            text: qsTr("Save and put on air")
+            onClicked: win.ask({
+                title: qsTr("Do you trust this code?"),
+                message: qsTr("Character code is a program: it runs on this computer, inside the overlay, with access to what the overlay can reach. Only continue if you wrote it yourself or fully trust who sent it — the same care as installing software from the internet."),
+                details: [qsTr("Code from strangers can try to read your files or your stream keys."),
+                          qsTr("When in doubt, ask whoever sent it to share it as a pull request instead, so it can be reviewed.")],
+                confirm: qsTr("I trust it, save"),
+                danger: true, icon: "shield"
+            }, function () { backend.saveCustomCharacter(customName.text, customBase.current, customCode.text) })
+        }
+    }
+
     // ------------------------------------------------------- idle animation
     Section {
         title: qsTr("Idle animations")
