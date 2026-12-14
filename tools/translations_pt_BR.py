@@ -90,6 +90,39 @@ PT_BR = {
     "Creativity": "Criatividade",
     "Creativity (temperature)": "Criatividade (temperatura)",
     "Custom": "Personalizado",
+    "Custom character": "Personagem personalizado",
+    "Custom character saved. It is on air now — check the preview.": "Personagem personalizado salvo. Ele já está no ar — confere a prévia.",
+    "Custom character removed.": "Personagem personalizado removido.",
+    "Paste character code (a class extending Character, like the built-in ones) and it joins the cast above, surviving updates. Only paste code you trust: it runs on this computer, in the overlay.":
+        "Cole o código do personagem (uma classe que estende Character, como os que já vêm no ChatToon) e ele entra no elenco acima, sobrevivendo às atualizações. Só cole código de quem você confia: ele roda neste computador, no overlay.",
+    "Paste the character code here…": "Cole o código do personagem aqui…",
+    "Paste the character code first.": "Cole o código do personagem primeiro.",
+    "That code is too large for a character.": "Esse código é grande demais para um personagem.",
+    "No character found in that code: it needs a class extending Character, like the built-in characters.":
+        "Nenhum personagem encontrado nesse código: precisa de uma classe que estende Character, como os personagens que já vêm no ChatToon.",
+    "Name, e.g. Zebra": "Nome, ex.: Zebra",
+    "Voice and personality start from:": "Voz e personalidade começam a partir de:",
+    "Remove custom character": "Remover personagem personalizado",
+    "Save and put on air": "Salvar e colocar no ar",
+    "Your own character": "Seu próprio personagem",
+    "Paste character code below and it joins the cast.": "Cole o código do personagem abaixo e ele entra no elenco.",
+    "Do you trust this code?": "Você confia neste código?",
+    "Character code is a program: it runs on this computer, inside the overlay, with access to what the overlay can reach. Only continue if you wrote it yourself or fully trust who sent it — the same care as installing software from the internet.":
+        "Código de personagem é um programa: ele roda neste computador, dentro do overlay, com acesso ao que o overlay alcança. Só continue se foi você que escreveu ou se confia totalmente em quem enviou — o mesmo cuidado de instalar um programa da internet.",
+    "Code from strangers can try to read your files or your stream keys.":
+        "Código de desconhecidos pode tentar ler seus arquivos ou suas chaves de transmissão.",
+    "When in doubt, ask whoever sent it to share it as a pull request instead, so it can be reviewed.":
+        "Na dúvida, peça para quem enviou compartilhar como pull request, para o código poder ser revisado.",
+    "I trust it, save": "Confio, pode salvar",
+    "…or paste a link to a character file (e.g. on GitHub)": "…ou cole um link para um arquivo de personagem (ex.: no GitHub)",
+    "Import from link": "Importar de um link",
+    "That link does not look right. Paste an https link to a character file.":
+        "Esse link não parece certo. Cole um link https para um arquivo de personagem.",
+    "Could not download from that link. Check it and try again.":
+        "Não consegui baixar desse link. Confere o endereço e tenta de novo.",
+    "That link is not a text code file.": "Esse link não é um arquivo de código em texto.",
+    "Code downloaded. Read it below, then save if you trust it.":
+        "Código baixado. Lê ele abaixo e salva se confiar.",
     "Dark": "Escuro",
     "Dashboard": "Painel",
     "Default colour": "Cor padrão",
@@ -1444,6 +1477,21 @@ PT_BR.update({
     "Could not save the file: %1": "Não foi possível salvar o arquivo: %1",
     "Official webhooks with your own Kick app and a public HTTPS address. The unofficial public socket was retired by Kick in October 2026.": "Webhooks oficiais com o seu próprio app do Kick e um endereço HTTPS público. O socket público não oficial foi desativado pelo Kick em outubro de 2026.",
     "Kick changed its public chat socket, so the unofficial reader stopped working. Use the official webhook mode with your own Kick app (Accounts below), or update ChatToon.": "O Kick mudou o socket público do chat, então o leitor não oficial parou de funcionar. Use o modo oficial com webhooks e o seu próprio app do Kick (Contas, abaixo), ou atualize o ChatToon.",
+})
+
+# voice dictation on the dashboard fields
+PT_BR.update({
+    "Dictate by voice": "Ditar por voz",
+    "Dictate by voice: click, speak, click again": "Ditar por voz: clique, fale e clique de novo",
+    "Listening… click to stop and write it in the field": "Ouvindo… clique para parar e escrever no campo",
+    "Transcribing…": "Transcrevendo…",
+    "Voice dictation is not installed yet. Run: chattoon extras install dictation": "O ditado por voz ainda não está instalado. Rode: chattoon extras install dictation",
+    "No microphone recorder found (install pipewire, pulseaudio-utils or alsa-utils).": "Nenhum gravador de microfone encontrado (instale pipewire, pulseaudio-utils ou alsa-utils).",
+    "Could not start the microphone.": "Não foi possível iniciar o microfone.",
+    "I did not hear anything. Try again, closer to the microphone.": "Não ouvi nada. Tente de novo, mais perto do microfone.",
+    "Could not transcribe that. Check the microphone and try again.": "Não foi possível transcrever. Confira o microfone e tente de novo.",
+    "Could not download the voice model yet. Wait a few minutes and try again, or run: chattoon extras install dictation": "Ainda não foi possível baixar o modelo de voz. Espere alguns minutos e tente de novo, ou rode: chattoon extras install dictation",
+    "I did not understand that. Try again.": "Não entendi. Tente de novo.",
 })
 
 

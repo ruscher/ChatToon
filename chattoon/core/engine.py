@@ -18,7 +18,7 @@ import uuid
 from collections import OrderedDict, deque
 from dataclasses import dataclass, field
 
-from . import assistant, knowledge, network
+from . import assistant, custom_character, knowledge, network
 from . import emotion as feelings
 from .brain import REPLY_SCHEMA, Brain, Reply, token_budget
 from .characters import EMOTIONS, Character, get_character
@@ -1367,6 +1367,7 @@ class ChatToonEngine:
         cs = self.settings.character_settings()
         cfg = {
             "type": "config", "character": self.settings.character, "color": cs.color or self.character.color,
+            "customVersion": custom_character.version(),
             "name": self.character.name, "showBubble": o.show_bubble, "showAuthor": o.show_author,
             "scale": o.scale, "x": o.position_x, "y": o.position_y, "rotation": o.rotation,
             "zoom": o.camera_zoom, "light": o.light, "shadows": o.shadows, "quality": o.quality,

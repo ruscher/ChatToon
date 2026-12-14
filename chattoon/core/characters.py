@@ -381,7 +381,46 @@ DOG = Character(
     },
 )
 
-CHARACTERS: dict[str, Character] = {c.id: c for c in (WORM, ALIEN, TUX, CAT, OWL, DOG)}
+# The custom slot: the look comes from code the streamer pasted
+# (core/custom_character.py); persona/voice start generic and are tuned in
+# the interface like any other character.
+CUSTOM = Character(
+    id="custom",
+    name="Custom",
+    aliases=("custom", "personalizado"),
+    persona={
+        "pt-BR": (
+            "Você é um personagem cartunesco criado pelo streamer, coapresentador da live. "
+            "É bem-humorado, curioso e adora o chat: responde com a resposta certa primeiro e "
+            "a brincadeira depois, sem humilhar ninguém."
+        ),
+        "en": (
+            "You are a cartoon character created by the streamer, co-host of the stream. "
+            "You are good-humoured and curious and love the chat: the correct answer first, "
+            "the joke after, never humiliating anyone."
+        ),
+    },
+    examples={
+        "pt-BR": (
+            ("Qual o maior osso do corpo humano?", "É o fêmur, o osso da coxa! Forte igual a essa live!", "happy"),
+            ("Cheguei na live!", "Chegou! Senta aí que a conversa tá boa!", "celebrate"),
+            ("Qual a cor do céu?", "Azul durante o dia, por causa da luz do sol se espalhando no ar. Bonito demais!", "thinking"),
+        ),
+        "en": (
+            ("What is the largest bone in the human body?", "The femur, the thigh bone! Strong, like this stream!", "happy"),
+            ("I'm here!", "You're here! Pull up a chair, the chat is great!", "celebrate"),
+            ("Why is the sky blue?", "Because sunlight scatters in the air and blue scatters most. Lovely, isn't it?", "thinking"),
+        ),
+    },
+    deflections={
+        "pt-BR": ("Esse assunto eu deixo pra lá. Bora falar de outra coisa!",),
+        "en": ("I'll leave that one alone. Let's talk about something else!",),
+    },
+    voice_hints=("pt-br",),
+    color="#7c5cff",
+)
+
+CHARACTERS: dict[str, Character] = {c.id: c for c in (WORM, ALIEN, TUX, CAT, OWL, DOG, CUSTOM)}
 
 # Gestures each 3D model implements (characters/*.js), offered as preview buttons.
 GESTURES: dict[str, tuple[str, ...]] = {

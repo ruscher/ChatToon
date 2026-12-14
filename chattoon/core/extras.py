@@ -1,4 +1,4 @@
-"""Optional libraries that distributions do not package (today: TikTokLive).
+"""Optional libraries that distributions do not package (TikTokLive, faster-whisper).
 
 They live in a private virtual environment, ``~/.local/share/chattoon/extras``, created
 with ``--system-site-packages`` so it reuses the system Python and PySide6. Nothing is
@@ -16,7 +16,11 @@ from pathlib import Path
 from .config import data_dir
 
 # pinned: the TikTok connector is written and tested against this API
-PACKAGES = {"tiktok": ["TikTokLive==7.0.1"]}
+PACKAGES = {"tiktok": ["TikTokLive==7.0.1"],
+            # local voice dictation for the dashboard fields (core/dictation.py);
+            # av<19: PyAV 19 removed av.open(metadata_errors=...), which
+            # faster-whisper 1.2.x still passes, breaking every transcription
+            "dictation": ["faster-whisper>=1.0", "av<19"]}
 
 
 def venv_dir() -> Path:
@@ -53,4 +57,20 @@ def install(name: str) -> int:
         result = subprocess.run(command, check=False)
         if result.returncode != 0:
             return result.returncode
+    if name == "dictation":
+        # Fetch the voice model (~500 MB) here, in the terminal, instead of
+        # on the first click during a live. Re-running this command resumes
+        # from the cache, which is also the fix when the download site
+        # rate-limits (HTTP 429).
+        from . import dictation
+
+        print("Downloading the voice model (one time, ~500 MB)…", flush=True)
+        try:
+            dictation.download_model()
+        except dictation.DictationError as e:
+            print(f"Could not download the voice model yet: {e.detail or e.code}")
+            print("Wait a few minutes and run the same command again; "
+                  "whatever already downloaded is kept.")
+            return 1
+        print("Voice model ready. Dictation now works offline.")
     return 0

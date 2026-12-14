@@ -19,7 +19,7 @@ def _parser() -> argparse.ArgumentParser:
     sub.add_parser("doctor", help="check Ollama, TTS BigLinux, audio and streaming platforms")
     extras = sub.add_parser("extras", help="optional components (installed in a private folder)")
     extras.add_argument("action", choices=["install", "status"])
-    extras.add_argument("name", choices=["tiktok"])
+    extras.add_argument("name", choices=["tiktok", "dictation"])
     say = sub.add_parser("ask", help="ask the current character something (prints, does not speak)")
     say.add_argument("text")
     say.add_argument("--character", choices=["worm", "alien", "tux", "cat", "owl", "dog"])

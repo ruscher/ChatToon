@@ -1573,6 +1573,37 @@
     </message>
   </context>
   <context>
+    <name>Dictation</name>
+    <message>
+      <source>Voice dictation is not installed yet. Run: chattoon extras install dictation</source>
+      <translation>O ditado por voz ainda não está instalado. Rode: chattoon extras install dictation</translation>
+    </message>
+    <message>
+      <source>No microphone recorder found (install pipewire, pulseaudio-utils or alsa-utils).</source>
+      <translation>Nenhum gravador de microfone encontrado (instale pipewire, pulseaudio-utils ou alsa-utils).</translation>
+    </message>
+    <message>
+      <source>Could not start the microphone.</source>
+      <translation>Não foi possível iniciar o microfone.</translation>
+    </message>
+    <message>
+      <source>I did not hear anything. Try again, closer to the microphone.</source>
+      <translation>Não ouvi nada. Tente de novo, mais perto do microfone.</translation>
+    </message>
+    <message>
+      <source>Could not download the voice model yet. Wait a few minutes and try again, or run: chattoon extras install dictation</source>
+      <translation>Ainda não foi possível baixar o modelo de voz. Espere alguns minutos e tente de novo, ou rode: chattoon extras install dictation</translation>
+    </message>
+    <message>
+      <source>Could not transcribe that. Check the microphone and try again.</source>
+      <translation>Não foi possível transcrever. Confira o microfone e tente de novo.</translation>
+    </message>
+    <message>
+      <source>I did not understand that. Try again.</source>
+      <translation>Não entendi. Tente de novo.</translation>
+    </message>
+  </context>
+  <context>
     <name>DisplayModePicker</name>
     <message>
       <source>OBS Studio</source>
@@ -2392,6 +2423,25 @@
     <message>
       <source>Emergency stop: the avatar is silent. Press Start to continue.</source>
       <translation>Parada de emergência: o personagem está em silêncio. Aperte Iniciar para continuar.</translation>
+    </message>
+  </context>
+  <context>
+    <name>MicButton</name>
+    <message>
+      <source>Listening… click to stop and write it in the field</source>
+      <translation>Ouvindo… clique para parar e escrever no campo</translation>
+    </message>
+    <message>
+      <source>Transcribing…</source>
+      <translation>Transcrevendo…</translation>
+    </message>
+    <message>
+      <source>Dictate by voice: click, speak, click again</source>
+      <translation>Ditar por voz: clique, fale e clique de novo</translation>
+    </message>
+    <message>
+      <source>Dictate by voice</source>
+      <translation>Ditar por voz</translation>
     </message>
   </context>
   <context>

@@ -1,5 +1,19 @@
 # Changelog
 
+## Não lançado
+
+- Ditado por voz no Painel: botão de microfone ao lado dos campos “Fale com o
+  personagem” e “Fazer falar exatamente isto”. Clique, fale, clique de novo e o
+  texto transcrito (localmente, com faster-whisper) aparece no campo para
+  revisar antes de enviar. Recurso opcional:
+  `chattoon extras install dictation`.
+- **Personagem personalizado**: na página Personagens, cole o código de um personagem
+  (uma classe que estende `Character`, como os seis que já vêm no ChatToon), dê um nome,
+  escolha de quem a voz e a personalidade começam, e ele entra no elenco — no Painel, no
+  OBS e na janela do desktop. O código fica na pasta de dados, então sobrevive a
+  atualizações; código com erro cai para a Minhoca em vez de deixar a live sem personagem.
+  Só cole código de quem você confia: ele roda no seu computador.
+
 ## 3.0.1 — 2026-10-25
 
 **Fixes**

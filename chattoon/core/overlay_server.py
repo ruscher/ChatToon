@@ -102,6 +102,7 @@ class OverlayServer:
         app.router.add_get(base + "/", self._index)
         app.router.add_get(base + "/ws", self._ws)
         app.router.add_get(base + "/audio/{uid}.wav", self._audio_file)
+        app.router.add_get(base + "/custom-character.js", self._custom_character)
         app.router.add_static(base + "/static/", self.web_dir, show_index=False, follow_symlinks=False)
         self._runner = web.AppRunner(app, access_log=None)
         await self._runner.setup()
@@ -241,6 +242,16 @@ class OverlayServer:
             f"connect-src 'self' {sockets}; media-src 'self'; img-src 'self' data:"
         )
         return resp
+
+    async def _custom_character(self, request: web.Request) -> web.StreamResponse:
+        # Code the streamer pasted for the custom slot, served only under the
+        # overlay token like everything else here.
+        from . import custom_character
+
+        code = custom_character.served_code()
+        if not code:
+            raise web.HTTPNotFound()
+        return web.Response(text=code, content_type="text/javascript")
 
     async def _audio_file(self, request: web.Request) -> web.StreamResponse:
         path = self._audio.get(request.match_info["uid"])

@@ -78,6 +78,7 @@ Abra **ChatToon** pelo menu. `chattoon --version` mostra `chattoon 3.0.1`. Para 
 | Recomendados | `tts-biglinux` (voz), `ollama` (IA — o ChatToon instala pela interface), `pipewire-audio` (áudio no desktop), `obs-studio`, `polkit` (instalar e iniciar pela interface) |
 | Opcionais | `biglinux-kokoro-tts` (vozes neurais Kokoro), `python-gobject` + `libsecret` (logins no chaveiro do sistema), `python-cryptography` (webhooks oficiais do Kick), `python-numpy` (conversão de áudio mais rápida), `caddy` (overlay pela internet) |
 | TikTok | `chattoon extras install tiktok` — instala a biblioteca TikTokLive numa pasta privada |
+| Ditado por voz | `chattoon extras install dictation` — botão de microfone nos campos do Painel (falar como espectador e “fazer falar exatamente isto”): clique, fale, clique de novo e o texto aparece no campo para revisar. Transcrição local com faster-whisper, sem nuvem; o modelo baixa uma vez, no primeiro uso |
 
 **Requisitos:** Linux com Qt 6 e Python 3.11+. Testado no BigLinux com KDE Plasma 6 (Wayland).
 A IA roda bem com 8 GB de memória e um modelo pequeno; com uma placa de vídeo dedicada, modelos
