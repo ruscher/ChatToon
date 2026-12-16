@@ -481,6 +481,18 @@
       <translation>Alegre, brincalhão e entusiasmado.</translation>
     </message>
     <message>
+      <source>Your own character</source>
+      <translation>Seu próprio personagem</translation>
+    </message>
+    <message>
+      <source>Paste character code below and it joins the cast.</source>
+      <translation>Cole o código do personagem abaixo e ele entra no elenco.</translation>
+    </message>
+    <message>
+      <source>Custom</source>
+      <translation>Personalizado</translation>
+    </message>
+    <message>
       <source>Look around</source>
       <translation>Olhar ao redor</translation>
     </message>
@@ -635,6 +647,50 @@
     <message>
       <source>Sniff around</source>
       <translation>Farejar</translation>
+    </message>
+    <message>
+      <source>That link does not look right. Paste an https link to a character file.</source>
+      <translation>Esse link não parece certo. Cole um link https para um arquivo de personagem.</translation>
+    </message>
+    <message>
+      <source>Could not download from that link. Check it and try again.</source>
+      <translation>Não consegui baixar desse link. Confere o endereço e tenta de novo.</translation>
+    </message>
+    <message>
+      <source>That code is too large for a character.</source>
+      <translation>Esse código é grande demais para um personagem.</translation>
+    </message>
+    <message>
+      <source>That link is not a text code file.</source>
+      <translation>Esse link não é um arquivo de código em texto.</translation>
+    </message>
+    <message>
+      <source>No character found in that code: it needs a class extending Character, like the built-in characters.</source>
+      <translation>Nenhum personagem encontrado nesse código: precisa de uma classe que estende Character, como os personagens que já vêm no ChatToon.</translation>
+    </message>
+    <message>
+      <source>Code downloaded. Read it below, then save if you trust it.</source>
+      <translation>Código baixado. Lê ele abaixo e salva se confiar.</translation>
+    </message>
+    <message>
+      <source>Paste the character code first.</source>
+      <translation>Cole o código do personagem primeiro.</translation>
+    </message>
+    <message>
+      <source>That saved character no longer exists.</source>
+      <translation>Esse personagem salvo não existe mais.</translation>
+    </message>
+    <message>
+      <source>Custom character saved. It is on air now — check the preview.</source>
+      <translation>Personagem personalizado salvo. Ele já está no ar — confere a prévia.</translation>
+    </message>
+    <message>
+      <source>%1 is on air now.</source>
+      <translation>%1 já está no ar.</translation>
+    </message>
+    <message>
+      <source>Custom character removed.</source>
+      <translation>Personagem personalizado removido.</translation>
     </message>
     <message>
       <source>Paste a link or type the channel.</source>
@@ -1063,6 +1119,82 @@
     <message>
       <source>Tune the personality</source>
       <translation>Ajustar a personalidade</translation>
+    </message>
+    <message>
+      <source>Custom characters</source>
+      <translation>Personagens personalizados</translation>
+    </message>
+    <message>
+      <source>Paste character code (a class extending Character, like the built-in ones) and it joins the cast above, surviving updates. Save as many as you like and switch between them — adding one never erases another. Only paste code you trust: it runs on this computer, in the overlay.</source>
+      <translation>Cole o código do personagem (uma classe que estende Character, como os que já vêm no ChatToon) e ele entra no elenco acima, sobrevivendo às atualizações. Salve quantos quiser e alterne entre eles — adicionar um nunca apaga outro. Só cole código de quem você confia: ele roda neste computador, no overlay.</translation>
+    </message>
+    <message>
+      <source>Edit</source>
+      <translation>Editar</translation>
+    </message>
+    <message>
+      <source>Remove</source>
+      <translation>Remover</translation>
+    </message>
+    <message>
+      <source>Remove %1?</source>
+      <translation>Remover %1?</translation>
+    </message>
+    <message>
+      <source>Only this character is removed. The others in your collection stay saved.</source>
+      <translation>Só este personagem é removido. Os outros da sua coleção continuam salvos.</translation>
+    </message>
+    <message>
+      <source>New custom character</source>
+      <translation>Novo personagem personalizado</translation>
+    </message>
+    <message>
+      <source>Name, e.g. Zebra</source>
+      <translation>Nome, ex.: Zebra</translation>
+    </message>
+    <message>
+      <source>Voice and personality start from:</source>
+      <translation>Voz e personalidade começam a partir de:</translation>
+    </message>
+    <message>
+      <source>…or paste a link to a character file (e.g. on GitHub)</source>
+      <translation>…ou cole um link para um arquivo de personagem (ex.: no GitHub)</translation>
+    </message>
+    <message>
+      <source>Import from link</source>
+      <translation>Importar de um link</translation>
+    </message>
+    <message>
+      <source>Paste the character code here…</source>
+      <translation>Cole o código do personagem aqui…</translation>
+    </message>
+    <message>
+      <source>Save changes and put on air</source>
+      <translation>Salvar alterações e colocar no ar</translation>
+    </message>
+    <message>
+      <source>Save and put on air</source>
+      <translation>Salvar e colocar no ar</translation>
+    </message>
+    <message>
+      <source>Do you trust this code?</source>
+      <translation>Você confia neste código?</translation>
+    </message>
+    <message>
+      <source>Character code is a program: it runs on this computer, inside the overlay, with access to what the overlay can reach. Only continue if you wrote it yourself or fully trust who sent it — the same care as installing software from the internet.</source>
+      <translation>Código de personagem é um programa: ele roda neste computador, dentro do overlay, com acesso ao que o overlay alcança. Só continue se foi você que escreveu ou se confia totalmente em quem enviou — o mesmo cuidado de instalar um programa da internet.</translation>
+    </message>
+    <message>
+      <source>Code from strangers can try to read your files or your stream keys.</source>
+      <translation>Código de desconhecidos pode tentar ler seus arquivos ou suas chaves de transmissão.</translation>
+    </message>
+    <message>
+      <source>When in doubt, ask whoever sent it to share it as a pull request instead, so it can be reviewed.</source>
+      <translation>Na dúvida, peça para quem enviou compartilhar como pull request, para o código poder ser revisado.</translation>
+    </message>
+    <message>
+      <source>I trust it, save</source>
+      <translation>Confio, pode salvar</translation>
     </message>
     <message>
       <source>Idle animations</source>

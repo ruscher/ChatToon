@@ -429,6 +429,14 @@ class Backend(QObject):
 
     characters = Property("QVariantList", _characters, notify=configChanged)
 
+    def _custom_characters(self) -> list[dict]:
+        # the saved collection; the legacy single slot migrates in with the
+        # name/base the streamer had already chosen for it
+        return custom_character.characters(self.settings.custom_character_name,
+                                           self.settings.custom_character_base)
+
+    customCharacters = Property("QVariantList", _custom_characters, notify=configChanged)  # noqa: N815
+
     # -- settings ----------------------------------------------------------
 
     @Slot(str, "QVariant")
@@ -487,9 +495,37 @@ class Backend(QObject):
         self.configChanged.emit()
         self.runtime.submit(self.engine.set_character(character_id))
 
-    @Slot(result=str)
-    def customCharacterCode(self) -> str:  # noqa: N802
-        return custom_character.load()
+    # -- custom character collection ----------------------------------------
+    # Several pasted-code characters live side by side; one is active and
+    # occupies the "custom" cast slot. Each keeps its own voice/personality
+    # settings under characters["custom:<id>"], swapped into ["custom"] when
+    # it goes on air, so tuning one never retunes another.
+
+    def _stash_custom_settings(self, entry_id: str) -> None:
+        if entry_id and "custom" in self.settings.characters:
+            self.settings.characters[f"custom:{entry_id}"] = self.settings.characters["custom"]
+
+    def _activate_custom(self, entry: dict, previous_id: str = "") -> None:
+        """Sync name/base/settings to the entry now on air and select it."""
+        if previous_id and previous_id != entry["id"]:
+            self._stash_custom_settings(previous_id)
+        saved = self.settings.characters.get(f"custom:{entry['id']}")
+        if saved is not None:
+            self.settings.characters["custom"] = saved
+        elif previous_id != entry["id"] or "custom" not in self.settings.characters:
+            base = get_character(entry.get("base") or "tux")
+            if base.id == "custom":
+                base = get_character("tux")
+            self.settings.characters["custom"] = base.default_settings(
+                self.settings.ai.reply_language)
+        self.settings.custom_character_name = entry["name"]
+        self.settings.custom_character_base = entry.get("base") or "tux"
+        self.settings.save()
+        self.selectCharacter("custom")
+
+    @Slot(str, result=str)
+    def customCharacterCode(self, entry_id: str = "") -> str:  # noqa: N802
+        return custom_character.load(entry_id)
 
     @Slot(str)
     def fetchCustomCharacter(self, url: str) -> None:  # noqa: N802
@@ -518,11 +554,19 @@ class Backend(QObject):
 
         self.runtime.submit(run())
 
-    @Slot(str, str, str)
-    def saveCustomCharacter(self, name: str, base_id: str, code: str) -> None:  # noqa: N802
-        """Save pasted character code and put the custom character on air."""
+    @Slot(str, str, str, str)
+    def saveCustomCharacter(self, name: str, base_id: str, code: str,  # noqa: N802
+                            entry_id: str = "") -> None:
+        """Save pasted code — a new character beside the others, or an edit
+        of the entry being edited — and put it on air. The interface asks
+        for the trust confirmation before calling this; nothing is stored
+        without it."""
+        previous = custom_character.active()
         try:
-            custom_character.save(code)
+            if entry_id:
+                entry = custom_character.update(entry_id, code, name, base_id)
+            else:
+                entry = custom_character.add(code, name, base_id)
         except custom_character.CustomCharacterError as e:
             messages = {
                 "empty": self.tr("Paste the character code first."),
@@ -530,27 +574,45 @@ class Backend(QObject):
                 "no-character-class": self.tr(
                     "No character found in that code: it needs a class extending Character, "
                     "like the built-in characters."),
+                "not-found": self.tr("That saved character no longer exists."),
             }
             self.toast.emit(messages.get(e.code, e.code), "error")
             return
-        self.settings.custom_character_name = name.strip()
-        base = get_character(base_id)
-        if base.id != "custom" and "custom" not in self.settings.characters:
-            # first save: start from the chosen character's voice/personality
-            self.settings.custom_character_base = base.id
-            self.settings.characters["custom"] = base.default_settings(
-                self.settings.ai.reply_language)
-        self.settings.save()
-        self.selectCharacter("custom")
+        self._activate_custom(entry, previous["id"] if previous else "")
         self.toast.emit(self.tr("Custom character saved. It is on air now — check the preview."),
                         "success")
 
-    @Slot()
-    def removeCustomCharacter(self) -> None:  # noqa: N802
-        custom_character.remove()
-        if self.settings.character == "custom":
-            self.selectCharacter("worm")
-        self.configChanged.emit()
+    @Slot(str)
+    def useCustomCharacter(self, entry_id: str) -> None:  # noqa: N802
+        """Put a saved character on air; the others stay saved."""
+        previous = custom_character.active()
+        try:
+            entry = custom_character.set_active(entry_id)
+        except custom_character.CustomCharacterError:
+            self.toast.emit(self.tr("That saved character no longer exists."), "error")
+            self.configChanged.emit()
+            return
+        self._activate_custom(entry, previous["id"] if previous else "")
+        self.toast.emit(self.tr("%1 is on air now.").replace("%1", entry["name"]), "success")
+
+    @Slot(str)
+    def removeCustomCharacter(self, entry_id: str = "") -> None:  # noqa: N802
+        previous = custom_character.active()
+        target = entry_id or (previous["id"] if previous else "")
+        now_active = custom_character.remove(target)
+        self.settings.characters.pop(f"custom:{target}", None)
+        if now_active is None:
+            self.settings.custom_character_name = ""
+            self.settings.save()
+            if self.settings.character == "custom":
+                self.selectCharacter("worm")
+            self.configChanged.emit()
+        elif not previous or now_active["id"] != previous["id"]:
+            # the one on air was removed: the next saved character takes over
+            self._activate_custom(now_active)
+        else:
+            self.settings.save()
+            self.configChanged.emit()
         self.toast.emit(self.tr("Custom character removed."), "success")
 
     # -- streaming sources ---------------------------------------------------

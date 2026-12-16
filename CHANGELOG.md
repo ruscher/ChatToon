@@ -13,6 +13,11 @@
   OBS e na janela do desktop. O código fica na pasta de dados, então sobrevive a
   atualizações; código com erro cai para a Minhoca em vez de deixar a live sem personagem.
   Só cole código de quem você confia: ele roda no seu computador.
+- **Coleção de personagens personalizados**: salve vários personagens lado a lado
+  (a zebra, o leão, o tubarão…) e alterne entre eles na página Personagens, sem
+  reimportar e sem um apagar o outro — cada um guarda a própria voz e
+  personalidade. Quem já tinha um personagem salvo continua com ele: ele entra
+  na coleção automaticamente na primeira abertura.
 
 ## 3.0.1 — 2026-10-25
 

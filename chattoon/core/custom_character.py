@@ -1,16 +1,25 @@
-"""A custom character slot: paste character code, it becomes a seventh cast member.
+"""A collection of custom characters: paste character code, it joins the cast.
 
 The streamer pastes the same kind of module the built-in characters are
-(``characters/*.js``: a class extending ``Character`` from ``rig.js``). The code
-is kept in the data folder, outside the installation, so updates never erase
-it, and the overlay server serves it under the overlay token. It runs in the
-overlay page (preview/OBS), so only code the streamer trusts belongs here —
-the interface says so before saving.
+(``characters/*.js``: a class extending ``Character`` from ``rig.js``). Several
+characters can be saved side by side in the data folder, outside the
+installation, so updates never erase them; one of them is *active* and is the
+one the overlay server serves under the overlay token. Adding or switching
+characters never deletes or overwrites another saved character. The code runs
+in the overlay page (preview/OBS), so only code the streamer trusts belongs
+here — the interface asks for that confirmation before saving.
+
+Older versions kept a single ``custom-character.js``. The first time the
+collection is read, that file is copied in as the first (active) character and
+left in place as a backup, so nothing saved before is lost.
 """
 
 from __future__ import annotations
 
+import hashlib
+import json
 import re
+import unicodedata
 import urllib.request
 from pathlib import Path
 from urllib.parse import urlparse
@@ -29,21 +38,114 @@ class CustomCharacterError(RuntimeError):
         self.detail = detail
 
 
-def code_path() -> Path:
+# -- storage layout ---------------------------------------------------------
+# data_dir()/custom-characters/index.json   {"active": id, "characters": [...]}
+# data_dir()/custom-characters/<id>.js      one file per saved character
+# data_dir()/custom-character.js            legacy single slot (pre-collection)
+
+
+def collection_dir() -> Path:
+    return data_dir() / "custom-characters"
+
+
+def _index_path() -> Path:
+    return collection_dir() / "index.json"
+
+
+def _legacy_path() -> Path:
     return data_dir() / "custom-character.js"
 
 
+def code_path(entry_id: str = "") -> Path:
+    """File holding one saved character's code (the active one by default)."""
+    entry = _entry(entry_id) if entry_id else active()
+    if entry:
+        return collection_dir() / f"{entry['id']}.js"
+    return _legacy_path()
+
+
+def _slug(name: str) -> str:
+    plain = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode()
+    slug = re.sub(r"[^a-z0-9]+", "-", plain.lower()).strip("-")
+    return slug or "personagem"
+
+
+def _class_name(code: str) -> str:
+    match = re.search(r"class\s+(\w+)\s+extends\s+Character\b", code)
+    return match.group(1) if match else ""
+
+
+def _read_index() -> dict:
+    try:
+        data = json.loads(_index_path().read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {"active": "", "characters": []}
+    if not isinstance(data, dict) or not isinstance(data.get("characters"), list):
+        return {"active": "", "characters": []}
+    characters = [c for c in data["characters"]
+                  if isinstance(c, dict) and c.get("id")
+                  and (collection_dir() / f"{c['id']}.js").is_file()]
+    active_id = data.get("active") if any(c["id"] == data.get("active") for c in characters) \
+        else (characters[0]["id"] if characters else "")
+    return {"active": active_id, "characters": characters}
+
+
+def _write_index(index: dict) -> None:
+    collection_dir().mkdir(parents=True, exist_ok=True)
+    tmp = _index_path().with_suffix(".tmp")
+    tmp.write_text(json.dumps(index, ensure_ascii=False, indent=2), encoding="utf-8")
+    tmp.replace(_index_path())
+
+
+def _migrate_legacy(name: str = "", base: str = "") -> None:
+    """Copy the pre-collection single slot in as the first saved character."""
+    if _index_path().exists():
+        return
+    legacy = _legacy_path()
+    try:
+        code = legacy.read_text(encoding="utf-8")
+    except OSError:
+        return
+    if not code.strip():
+        return
+    display = name.strip() or _class_name(code) or "Personalizado"
+    entry_id = _slug(display)
+    collection_dir().mkdir(parents=True, exist_ok=True)
+    (collection_dir() / f"{entry_id}.js").write_text(code, encoding="utf-8")
+    _write_index({"active": entry_id,
+                  "characters": [{"id": entry_id, "name": display, "base": base or "tux"}]})
+    # The legacy file stays where it was: a backup, and a downgrade still works.
+
+
+def characters(name_hint: str = "", base_hint: str = "") -> list[dict]:
+    """Every saved character: [{id, name, base, active}], oldest first."""
+    _migrate_legacy(name_hint, base_hint)
+    index = _read_index()
+    return [{**c, "active": c["id"] == index["active"]} for c in index["characters"]]
+
+
+def _entry(entry_id: str) -> dict | None:
+    _migrate_legacy()
+    return next((c for c in _read_index()["characters"] if c["id"] == entry_id), None)
+
+
+def active() -> dict | None:
+    _migrate_legacy()
+    index = _read_index()
+    return next((c for c in index["characters"] if c["id"] == index["active"]), None)
+
+
 def exists() -> bool:
-    path = code_path()
-    return path.is_file() and path.stat().st_size > 0
+    return active() is not None
 
 
 def version() -> int:
-    """Cache-buster for the overlay: changes whenever the code is saved."""
-    try:
-        return int(code_path().stat().st_mtime)
-    except OSError:
+    """Cache-buster for the overlay: changes on save *and* on switching."""
+    entry = active()
+    if not entry:
         return 0
+    digest = hashlib.sha256(f"{entry['id']}\0{load()}".encode("utf-8")).hexdigest()
+    return int(digest[:8], 16)
 
 
 def validate(code: str) -> None:
@@ -63,7 +165,11 @@ def raw_url(url: str) -> str:
 
 
 def fetch(url: str) -> str:
-    """Download character code from a link the streamer pasted (HTTPS only)."""
+    """Download character code from a link the streamer pasted (HTTPS only).
+
+    Downloading saves nothing: the interface shows the code for review and
+    still asks for the trust confirmation before it is stored.
+    """
     url = raw_url(url)
     if urlparse(url).scheme != "https":
         raise CustomCharacterError("bad-url")
@@ -83,23 +189,94 @@ def fetch(url: str) -> str:
     return code
 
 
-def save(code: str) -> Path:
+def add(code: str, name: str = "", base: str = "tux") -> dict:
+    """Save a new character beside the others and make it the active one.
+
+    Never overwrites: a name already in the collection gets its own entry
+    (``zebra``, ``zebra-2``, …) and every previous character stays saved.
+    """
     validate(code)
-    path = code_path()
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(code, encoding="utf-8")
-    return path
+    _migrate_legacy()
+    display = name.strip() or _class_name(code) or "Personalizado"
+    index = _read_index()
+    taken = {c["id"] for c in index["characters"]}
+    entry_id = _slug(display)
+    suffix = 2
+    while entry_id in taken:
+        entry_id = f"{_slug(display)}-{suffix}"
+        suffix += 1
+    collection_dir().mkdir(parents=True, exist_ok=True)
+    (collection_dir() / f"{entry_id}.js").write_text(code, encoding="utf-8")
+    entry = {"id": entry_id, "name": display, "base": base or "tux"}
+    index["characters"].append(entry)
+    index["active"] = entry_id
+    _write_index(index)
+    return {**entry, "active": True}
 
 
-def load() -> str:
+def update(entry_id: str, code: str, name: str = "", base: str = "") -> dict:
+    """Replace one saved character's code (an explicit edit of that entry)."""
+    validate(code)
+    _migrate_legacy()
+    index = _read_index()
+    entry = next((c for c in index["characters"] if c["id"] == entry_id), None)
+    if entry is None:
+        raise CustomCharacterError("not-found", entry_id)
+    (collection_dir() / f"{entry_id}.js").write_text(code, encoding="utf-8")
+    if name.strip():
+        entry["name"] = name.strip()
+    if base:
+        entry["base"] = base
+    index["active"] = entry_id
+    _write_index(index)
+    return {**entry, "active": True}
+
+
+def save(code: str, name: str = "", base: str = "tux") -> Path:
+    """Compatibility shim: saving adds a character, it no longer replaces."""
+    entry = add(code, name, base)
+    return collection_dir() / f"{entry['id']}.js"
+
+
+def set_active(entry_id: str) -> dict:
+    """Put a saved character on air; the others stay saved and selectable."""
+    _migrate_legacy()
+    index = _read_index()
+    entry = next((c for c in index["characters"] if c["id"] == entry_id), None)
+    if entry is None:
+        raise CustomCharacterError("not-found", entry_id)
+    index["active"] = entry_id
+    _write_index(index)
+    return {**entry, "active": True}
+
+
+def load(entry_id: str = "") -> str:
+    entry = _entry(entry_id) if entry_id else active()
+    if not entry:
+        return ""
     try:
-        return code_path().read_text(encoding="utf-8")
+        return (collection_dir() / f"{entry['id']}.js").read_text(encoding="utf-8")
     except OSError:
         return ""
 
 
-def remove() -> None:
-    code_path().unlink(missing_ok=True)
+def remove(entry_id: str = "") -> dict | None:
+    """Remove one character (the active one by default).
+
+    Returns the character that became active, or None when the collection is
+    empty. Removing one never touches the others.
+    """
+    _migrate_legacy()
+    index = _read_index()
+    target = entry_id or index["active"]
+    if not any(c["id"] == target for c in index["characters"]):
+        return active()
+    (collection_dir() / f"{target}.js").unlink(missing_ok=True)
+    index["characters"] = [c for c in index["characters"] if c["id"] != target]
+    if index["active"] == target:
+        index["active"] = index["characters"][0]["id"] if index["characters"] else ""
+    _write_index(index)
+    return active()
 
 
 # Pasted code is written as if it lived in overlay/characters/, like the
@@ -115,6 +292,7 @@ _REWRITES = (
 
 
 def served_code() -> str:
+    """The active character's code, with imports rewritten for the overlay."""
     code = load()
     for old, new in _REWRITES:
         code = code.replace(f'"{old}', f'"{new}').replace(f"'{old}", f"'{new}")

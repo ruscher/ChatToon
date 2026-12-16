@@ -91,6 +91,18 @@ PT_BR = {
     "Creativity (temperature)": "Criatividade (temperatura)",
     "Custom": "Personalizado",
     "Custom character": "Personagem personalizado",
+    "Custom characters": "Personagens personalizados",
+    "Paste character code (a class extending Character, like the built-in ones) and it joins the cast above, surviving updates. Save as many as you like and switch between them — adding one never erases another. Only paste code you trust: it runs on this computer, in the overlay.":
+        "Cole o código do personagem (uma classe que estende Character, como os que já vêm no ChatToon) e ele entra no elenco acima, sobrevivendo às atualizações. Salve quantos quiser e alterne entre eles — adicionar um nunca apaga outro. Só cole código de quem você confia: ele roda neste computador, no overlay.",
+    "New custom character": "Novo personagem personalizado",
+    "Edit": "Editar",
+    "Remove": "Remover",
+    "Remove %1?": "Remover %1?",
+    "Only this character is removed. The others in your collection stay saved.":
+        "Só este personagem é removido. Os outros da sua coleção continuam salvos.",
+    "Save changes and put on air": "Salvar alterações e colocar no ar",
+    "%1 is on air now.": "%1 já está no ar.",
+    "That saved character no longer exists.": "Esse personagem salvo não existe mais.",
     "Custom character saved. It is on air now — check the preview.": "Personagem personalizado salvo. Ele já está no ar — confere a prévia.",
     "Custom character removed.": "Personagem personalizado removido.",
     "Paste character code (a class extending Character, like the built-in ones) and it joins the cast above, surviving updates. Only paste code you trust: it runs on this computer, in the overlay.":
