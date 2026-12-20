@@ -409,7 +409,7 @@ Page {
             Row {
                 spacing: 6
                 Repeater {
-                    model: ["", "#ff7eb6", "#ff9f43", "#ffd93d", "#6fd65a", "#4ecdc4", "#5b8cff", "#a66bff"]
+                    model: ["", "#ffffff", "#ff7eb6", "#ff9f43", "#ffd93d", "#6fd65a", "#4ecdc4", "#5b8cff", "#a66bff"]
                     Rectangle {
                         required property string modelData
                         width: 28; height: 28; radius: 14
