@@ -232,11 +232,67 @@ Page {
         }
     }
 
-    // --------------------------------------------------- custom character
+    // --------------------------------------------------- custom characters
     Section {
-        title: qsTr("Custom character")
+        id: customSection
+        // id of the saved character being edited in the field below; "" = new
+        property string editingId: ""
+        title: qsTr("Custom characters")
         iconName: "wand"
-        description: qsTr("Paste character code (a class extending Character, like the built-in ones) and it joins the cast above, surviving updates. Only paste code you trust: it runs on this computer, in the overlay.")
+        description: qsTr("Paste character code (a class extending Character, like the built-in ones) and it joins the cast above, surviving updates. Save as many as you like and switch between them — adding one never erases another. Only paste code you trust: it runs on this computer, in the overlay.")
+
+        // the saved collection: switch who is on air without re-importing
+        Repeater {
+            model: backend.customCharacters
+            RowLayout {
+                required property var modelData
+                Layout.fillWidth: true
+                spacing: 8
+                Text {
+                    Layout.fillWidth: true
+                    text: modelData.name
+                    color: Theme.text; font.pixelSize: 14
+                    font.weight: modelData.active ? Font.Bold : Font.Normal
+                    elide: Text.ElideRight
+                }
+                Chip { visible: modelData.active && cfg.character === "custom"; text: qsTr("On air"); tone: Theme.success; iconName: "check" }
+                AppButton {
+                    compact: true
+                    variant: modelData.active && cfg.character === "custom" ? "secondary" : "primary"
+                    enabled: !(modelData.active && cfg.character === "custom")
+                    text: modelData.active && cfg.character === "custom" ? qsTr("Selected") : qsTr("Use %1").arg(modelData.name)
+                    onClicked: backend.useCustomCharacter(modelData.id)
+                }
+                AppButton {
+                    compact: true; variant: "ghost"; iconName: "edit"; text: qsTr("Edit")
+                    onClicked: {
+                        customSection.editingId = modelData.id
+                        customName.text = modelData.name
+                        customBase.current = modelData.base || "tux"
+                        customCode.text = backend.customCharacterCode(modelData.id)
+                    }
+                }
+                AppButton {
+                    compact: true; variant: "ghost"; iconName: "x"; text: qsTr("Remove")
+                    onClicked: win.ask({
+                        title: qsTr("Remove %1?").arg(modelData.name),
+                        message: qsTr("Only this character is removed. The others in your collection stay saved."),
+                        confirm: qsTr("Remove"),
+                        danger: true, icon: "x"
+                    }, function () {
+                        if (customSection.editingId === modelData.id) {
+                            customSection.editingId = ""; customName.text = ""; customCode.text = ""
+                        }
+                        backend.removeCustomCharacter(modelData.id)
+                    })
+                }
+            }
+        }
+        AppButton {
+            compact: true; variant: "secondary"; iconName: "plus"
+            text: qsTr("New custom character")
+            onClicked: { customSection.editingId = ""; customName.text = ""; customCode.text = ""; customUrl.text = "" }
+        }
         RowLayout {
             Layout.fillWidth: true
             spacing: 6
@@ -244,20 +300,14 @@ Page {
                 id: customName
                 Layout.preferredWidth: 200
                 placeholderText: qsTr("Name, e.g. Zebra")
-                text: cfg.custom_character_name || ""
             }
             Text { text: qsTr("Voice and personality start from:"); color: Theme.textMuted; font.pixelSize: 12 }
             Segmented {
                 id: customBase
                 model: backend.characters.filter(c => c.id !== "custom").map(c => ({ value: c.id, label: c.name }))
                 current: cfg.custom_character_base || "tux"
-                onActivated: v => backend.setConfig("custom_character_base", v)
             }
             Item { Layout.fillWidth: true }
-            AppButton {
-                compact: true; variant: "ghost"; iconName: "x"; text: qsTr("Remove custom character")
-                onClicked: { backend.removeCustomCharacter(); customCode.text = "" }
-            }
         }
         RowLayout {
             Layout.fillWidth: true
@@ -281,7 +331,15 @@ Page {
             Layout.fillWidth: true
             Layout.preferredHeight: 180
             placeholderText: qsTr("Paste the character code here…")
-            Component.onCompleted: text = backend.customCharacterCode()
+            Component.onCompleted: {
+                const active = backend.customCharacters.find(c => c.active)
+                if (active) {
+                    customSection.editingId = active.id
+                    customName.text = active.name
+                    customBase.current = active.base || "tux"
+                    text = backend.customCharacterCode(active.id)
+                }
+            }
             Connections {
                 target: backend
                 function onCustomCodeFetched(code) { customCode.text = code }
@@ -289,7 +347,7 @@ Page {
         }
         AppButton {
             compact: true; variant: "primary"; iconName: "check"
-            text: qsTr("Save and put on air")
+            text: customSection.editingId !== "" ? qsTr("Save changes and put on air") : qsTr("Save and put on air")
             onClicked: win.ask({
                 title: qsTr("Do you trust this code?"),
                 message: qsTr("Character code is a program: it runs on this computer, inside the overlay, with access to what the overlay can reach. Only continue if you wrote it yourself or fully trust who sent it — the same care as installing software from the internet."),
@@ -297,7 +355,12 @@ Page {
                           qsTr("When in doubt, ask whoever sent it to share it as a pull request instead, so it can be reviewed.")],
                 confirm: qsTr("I trust it, save"),
                 danger: true, icon: "shield"
-            }, function () { backend.saveCustomCharacter(customName.text, customBase.current, customCode.text) })
+            }, function () {
+                backend.saveCustomCharacter(customName.text, customBase.current, customCode.text, customSection.editingId)
+                // after saving, the editor edits the character now on air
+                const active = backend.customCharacters.find(c => c.active)
+                if (active) customSection.editingId = active.id
+            })
         }
     }
 
@@ -346,7 +409,7 @@ Page {
             Row {
                 spacing: 6
                 Repeater {
-                    model: ["", "#ff7eb6", "#ff9f43", "#ffd93d", "#6fd65a", "#4ecdc4", "#5b8cff", "#a66bff"]
+                    model: ["", "#ffffff", "#ff7eb6", "#ff9f43", "#ffd93d", "#6fd65a", "#4ecdc4", "#5b8cff", "#a66bff"]
                     Rectangle {
                         required property string modelData
                         width: 28; height: 28; radius: 14

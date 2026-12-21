@@ -357,3 +357,29 @@ def test_character_cards_select_on_click_but_not_from_the_expand_button(backend)
     window.close()
     del engine
     assert warnings == []
+
+
+def test_custom_character_collection_switching(backend, monkeypatch, tmp_path):
+    from chattoon.core import custom_character
+    monkeypatch.setattr(custom_character, "data_dir", lambda: tmp_path / "data")
+    zebra = "import { Character } from '../rig.js';\nexport class Zebra extends Character {}"
+    leao = "import { Character } from '../rig.js';\nexport class Leao extends Character {}"
+    backend.saveCustomCharacter("Zebra de cartola", "tux", zebra, "")
+    backend.saveCustomCharacter("Leão fofo", "cat", leao, "")
+    saved = backend.customCharacters
+    assert [c["name"] for c in saved] == ["Zebra de cartola", "Leão fofo"]
+    assert backend.settings.character == "custom"
+    assert backend.settings.custom_character_name == "Leão fofo"
+    # tune the lion, switch to the zebra, switch back: tuning survives
+    backend.settings.characters["custom"].personality.humor = 33
+    zebra_id = saved[0]["id"]
+    backend.useCustomCharacter(zebra_id)
+    assert backend.settings.custom_character_name == "Zebra de cartola"
+    assert backend.settings.characters["custom"].personality.humor != 33
+    backend.useCustomCharacter(saved[1]["id"])
+    assert backend.settings.characters["custom"].personality.humor == 33
+    assert custom_character.load(zebra_id) == zebra  # still saved, no re-import
+    # removing the one on air hands over to the other saved character
+    backend.removeCustomCharacter(saved[1]["id"])
+    assert [c["name"] for c in backend.customCharacters] == ["Zebra de cartola"]
+    assert backend.settings.custom_character_name == "Zebra de cartola"
