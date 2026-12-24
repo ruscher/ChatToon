@@ -18,6 +18,12 @@
   reimportar e sem um apagar o outro — cada um guarda a própria voz e
   personalidade. Quem já tinha um personagem salvo continua com ele: ele entra
   na coleção automaticamente na primeira abertura.
+- **Coleção mais robusta**: se o índice da coleção (`index.json`) corromper, ficar
+  vazio ou incompleto, o ChatToon reconstrói a lista a partir de uma cópia de
+  segurança e dos arquivos dos personagens, sem perder ninguém — o arquivo
+  ilegível fica guardado ao lado como `index.json.corrompido`. E editar o
+  personagem que está no ar depois de trocar de personagem não mistura mais
+  voz e personalidade entre eles: cada um guarda as suas.
 
 ## 3.0.1 — 2026-10-25
 

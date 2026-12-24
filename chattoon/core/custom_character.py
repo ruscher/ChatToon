@@ -12,19 +12,30 @@ here — the interface asks for that confirmation before saving.
 Older versions kept a single ``custom-character.js``. The first time the
 collection is read, that file is copied in as the first (active) character and
 left in place as a backup, so nothing saved before is lost.
+
+The index is only a catalogue: the character files themselves are the real
+collection. Every index write also refreshes ``index.json.bak``, and a
+corrupt, empty or incomplete index is rebuilt from that backup and from the
+``*.js`` files on disk instead of presenting an empty collection (which the
+next save would then make permanent). The unreadable file is kept beside the
+repaired one as ``index.json.corrompido`` for inspection.
 """
 
 from __future__ import annotations
 
 import hashlib
 import json
+import logging
 import re
+import shutil
 import unicodedata
 import urllib.request
 from pathlib import Path
 from urllib.parse import urlparse
 
 from .config import data_dir
+
+log = logging.getLogger(__name__)
 
 MAX_BYTES = 512 * 1024
 
@@ -75,31 +86,141 @@ def _class_name(code: str) -> str:
     return match.group(1) if match else ""
 
 
-def _read_index() -> dict:
+def _backup_path() -> Path:
+    return collection_dir() / "index.json.bak"
+
+
+def _corrupt_path() -> Path:
+    return collection_dir() / "index.json.corrompido"
+
+
+def _code_files() -> list[Path]:
+    """Character files on disk, oldest first (the collection's real contents)."""
     try:
-        data = json.loads(_index_path().read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return {"active": "", "characters": []}
+        files = [p for p in collection_dir().glob("*.js") if p.is_file()]
+    except OSError:
+        return []
+    return sorted(files, key=lambda p: (p.stat().st_mtime, p.name))
+
+
+def _entry_from_file(path: Path) -> dict:
+    try:
+        code = path.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        code = ""
+    return {"id": path.stem, "name": _class_name(code) or path.stem, "base": "tux"}
+
+
+_ID_OK = re.compile(r"^[a-z0-9][a-z0-9-]*$")
+
+
+def _sanitize(data) -> dict | None:
+    """A catalogue dict with only usable entries, or None if unrecognisable.
+
+    Entries pointing at a file that no longer exists are dropped, missing
+    name/base are refilled, and ids are restricted to the slug shape ``add``
+    creates, so a hand-edited index cannot point outside the collection.
+    """
     if not isinstance(data, dict) or not isinstance(data.get("characters"), list):
-        return {"active": "", "characters": []}
-    characters = [c for c in data["characters"]
-                  if isinstance(c, dict) and c.get("id")
-                  and (collection_dir() / f"{c['id']}.js").is_file()]
-    active_id = data.get("active") if any(c["id"] == data.get("active") for c in characters) \
-        else (characters[0]["id"] if characters else "")
+        return None
+    characters, seen = [], set()
+    for entry in data["characters"]:
+        if not isinstance(entry, dict):
+            continue
+        entry_id = entry.get("id")
+        if not isinstance(entry_id, str) or not _ID_OK.match(entry_id) or entry_id in seen:
+            continue
+        path = collection_dir() / f"{entry_id}.js"
+        if not path.is_file():
+            continue
+        seen.add(entry_id)
+        name = entry.get("name") if isinstance(entry.get("name"), str) else ""
+        base = entry.get("base") if isinstance(entry.get("base"), str) else ""
+        characters.append({"id": entry_id,
+                           "name": name.strip() or _entry_from_file(path)["name"],
+                           "base": base.strip() or "tux"})
+    active_id = data.get("active")
+    if active_id not in seen:
+        active_id = characters[0]["id"] if characters else ""
     return {"active": active_id, "characters": characters}
+
+
+def _with_orphans(index: dict) -> dict:
+    """Re-adopt character files the catalogue forgot (corruption, hand edits)."""
+    known = {c["id"] for c in index["characters"]}
+    for path in _code_files():
+        if path.stem not in known and _ID_OK.match(path.stem):
+            index["characters"].append(_entry_from_file(path))
+    if not index["active"] and index["characters"]:
+        index["active"] = index["characters"][0]["id"]
+    return index
+
+
+def _parse_file(path: Path) -> dict | None:
+    try:
+        return _sanitize(json.loads(path.read_text(encoding="utf-8")))
+    except (OSError, ValueError):
+        return None
+
+
+def _read_index() -> dict:
+    index = _parse_file(_index_path())
+    if index is not None:
+        try:
+            before = json.loads(_index_path().read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            before = None
+        merged = _with_orphans(index)
+        if before != merged:
+            log.warning("custom character index was incomplete; rebuilt it from "
+                        "the files in %s", collection_dir())
+            _write_index(merged)
+        return merged
+    # Missing, empty or corrupt: the characters on disk must not vanish.
+    if not _index_path().exists() and not _code_files():
+        return {"active": "", "characters": []}  # genuinely nothing saved yet
+    recovered = _parse_file(_backup_path())
+    recovered = _with_orphans(recovered or {"active": "", "characters": []})
+    if not recovered["characters"]:
+        # nothing in the collection folder: the pre-collection slot may still
+        # hold the only character, so adopt it instead of starting empty
+        try:
+            legacy_code = _legacy_path().read_text(encoding="utf-8")
+        except OSError:
+            legacy_code = ""
+        if legacy_code.strip():
+            display = _class_name(legacy_code) or "Personalizado"
+            entry_id = _slug(display)
+            collection_dir().mkdir(parents=True, exist_ok=True)
+            (collection_dir() / f"{entry_id}.js").write_text(legacy_code, encoding="utf-8")
+            recovered = {"active": entry_id,
+                         "characters": [{"id": entry_id, "name": display, "base": "tux"}]}
+    if _index_path().exists():
+        try:  # keep the unreadable catalogue for inspection, never overwrite it
+            if not _corrupt_path().exists():
+                shutil.copy2(_index_path(), _corrupt_path())
+        except OSError:
+            pass
+    log.warning("custom character index was unreadable; recovered %d character(s) "
+                "from backup/files in %s", len(recovered["characters"]), collection_dir())
+    _write_index(recovered)
+    return recovered
 
 
 def _write_index(index: dict) -> None:
     collection_dir().mkdir(parents=True, exist_ok=True)
-    tmp = _index_path().with_suffix(".tmp")
-    tmp.write_text(json.dumps(index, ensure_ascii=False, indent=2), encoding="utf-8")
-    tmp.replace(_index_path())
+    text = json.dumps(index, ensure_ascii=False, indent=2)
+    for path in (_backup_path(), _index_path()):  # backup first: never the older copy
+        tmp = path.with_suffix(path.suffix + ".tmp")
+        tmp.write_text(text, encoding="utf-8")
+        tmp.replace(path)
 
 
 def _migrate_legacy(name: str = "", base: str = "") -> None:
     """Copy the pre-collection single slot in as the first saved character."""
-    if _index_path().exists():
+    if _index_path().exists() or _code_files():
+        # A collection already exists (its index may just need recovery):
+        # migrating the legacy slot over it would orphan every saved file.
         return
     legacy = _legacy_path()
     try:
@@ -199,7 +320,9 @@ def add(code: str, name: str = "", base: str = "tux") -> dict:
     _migrate_legacy()
     display = name.strip() or _class_name(code) or "Personalizado"
     index = _read_index()
-    taken = {c["id"] for c in index["characters"]}
+    # ids already on disk count as taken even if the catalogue forgot them:
+    # adding must never overwrite a saved character's file
+    taken = {c["id"] for c in index["characters"]} | {p.stem for p in _code_files()}
     entry_id = _slug(display)
     suffix = 2
     while entry_id in taken:

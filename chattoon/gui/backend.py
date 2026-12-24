@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import copy
 import importlib.util
 import json
 import logging
@@ -502,22 +503,36 @@ class Backend(QObject):
     # it goes on air, so tuning one never retunes another.
 
     def _stash_custom_settings(self, entry_id: str) -> None:
+        # A copy, never the live object: characters["custom"] is what the
+        # personality/voice pages edit, and sharing the object would let
+        # tuning the character now on air silently retune the stashed one.
         if entry_id and "custom" in self.settings.characters:
-            self.settings.characters[f"custom:{entry_id}"] = self.settings.characters["custom"]
+            self.settings.characters[f"custom:{entry_id}"] = copy.deepcopy(
+                self.settings.characters["custom"])
 
     def _activate_custom(self, entry: dict, previous_id: str = "") -> None:
-        """Sync name/base/settings to the entry now on air and select it."""
+        """Sync name/base/settings to the entry now on air and select it.
+
+        The entry's own saved voice/personality win. Editing the character
+        already on air (previous_id == entry id) keeps its live tuning even
+        if the editor's base changed; only a character with nothing saved
+        starts from its base. Either way the per-character copy is refreshed
+        from what actually went on air, so the two never drift apart.
+        """
         if previous_id and previous_id != entry["id"]:
             self._stash_custom_settings(previous_id)
         saved = self.settings.characters.get(f"custom:{entry['id']}")
-        if saved is not None:
-            self.settings.characters["custom"] = saved
-        elif previous_id != entry["id"] or "custom" not in self.settings.characters:
+        if previous_id == entry["id"] and "custom" in self.settings.characters:
+            pass  # editing the one on air: keep its current voice/personality
+        elif saved is not None:
+            self.settings.characters["custom"] = copy.deepcopy(saved)
+        else:
             base = get_character(entry.get("base") or "tux")
             if base.id == "custom":
                 base = get_character("tux")
             self.settings.characters["custom"] = base.default_settings(
                 self.settings.ai.reply_language)
+        self._stash_custom_settings(entry["id"])
         self.settings.custom_character_name = entry["name"]
         self.settings.custom_character_base = entry.get("base") or "tux"
         self.settings.save()

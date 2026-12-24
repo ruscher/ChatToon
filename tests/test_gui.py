@@ -383,3 +383,47 @@ def test_custom_character_collection_switching(backend, monkeypatch, tmp_path):
     backend.removeCustomCharacter(saved[1]["id"])
     assert [c["name"] for c in backend.customCharacters] == ["Zebra de cartola"]
     assert backend.settings.custom_character_name == "Zebra de cartola"
+
+
+
+def test_editing_active_after_switch_keeps_each_voice_and_personality(backend, monkeypatch, tmp_path):
+    """Switch, tune, edit the code, switch back: nobody inherits another's tuning."""
+    from chattoon.core import custom_character
+    monkeypatch.setattr(custom_character, "data_dir", lambda: tmp_path / "data")
+    zebra = "import { Character } from '../rig.js';\nexport class Zebra extends Character {}"
+    leao = "import { Character } from '../rig.js';\nexport class Leao extends Character {}"
+    backend.saveCustomCharacter("Zebra de cartola", "tux", zebra, "")
+    backend.saveCustomCharacter("Leão fofo", "cat", leao, "")
+    zebra_id, leao_id = [c["id"] for c in backend.customCharacters]
+
+    # tune the lion (on air), then switch to the zebra and tune her instead
+    backend.settings.characters["custom"].personality.humor = 33
+    backend.settings.characters["custom"].voice_pitch = 7
+    backend.useCustomCharacter(zebra_id)
+    assert backend.settings.characters["custom"].personality.humor != 33
+    backend.settings.characters["custom"].personality.humor = 71
+    backend.settings.characters["custom"].voice_pitch = -4
+
+    # edit the zebra's code while she is on air, with a different base picked
+    # in the editor: her live tuning must survive, the lion's must not leak in
+    backend.saveCustomCharacter("Zebra de cartola", "dog", zebra + "\n// editada", zebra_id)
+    assert backend.settings.custom_character_name == "Zebra de cartola"
+    assert backend.settings.characters["custom"].personality.humor == 71
+    assert backend.settings.characters["custom"].voice_pitch == -4
+    assert custom_character.load(leao_id) == leao  # the other entry untouched
+
+    # switch back: the lion still has exactly his own voice/personality
+    backend.useCustomCharacter(leao_id)
+    assert backend.settings.characters["custom"].personality.humor == 33
+    assert backend.settings.characters["custom"].voice_pitch == 7
+
+    # editing the lion (now on air) after the switch keeps his tuning too,
+    # and tuning him afterwards does not retune the zebra's saved copy
+    backend.saveCustomCharacter("Leão fofo", "cat", leao + "\n// editado", leao_id)
+    assert backend.settings.characters["custom"].personality.humor == 33
+    backend.settings.characters["custom"].personality.humor = 55
+    backend.useCustomCharacter(zebra_id)
+    assert backend.settings.characters["custom"].personality.humor == 71
+    assert backend.settings.characters["custom"].voice_pitch == -4
+    backend.useCustomCharacter(leao_id)
+    assert backend.settings.characters["custom"].personality.humor == 55
