@@ -247,6 +247,8 @@ cuidado com a privacidade de quem transmite. Veja o [histórico de versões](CHA
 
 - **Autor e criador da ideia:** Pedro Bezerra, do canal [InfoRecarga](https://www.youtube.com/@pedro_bezerra).
 - **Colaborador:** Rafael Ruscher, que batizou o projeto e o transformou em aplicativo.
+- **Personagens personalizados:** a galeria com prévias dos personagens do Pedro fica em
+  [pedro-tj/chattoon-personagens](https://github.com/pedro-tj/chattoon-personagens).
 - Feito por voluntários do projeto [BigLinux](https://www.biglinux.com.br).
 
 O ChatToon é software livre, licenciado sob a **GPL-3.0-or-later** ([LICENSE](LICENSE)).
