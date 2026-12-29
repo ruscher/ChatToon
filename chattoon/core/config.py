@@ -177,7 +177,7 @@ class ChatSettings:
 
 # option names that could carry credentials never enter settings files or profiles
 SECRET_KEY = re.compile(r"token|secret|password|passwd|cookie|session|api.?key|bearer|verifier|auth.?code", re.I)
-PLATFORMS = ("youtube", "twitch", "kick", "tiktok", "facebook", "instagram", "x")
+PLATFORMS = ("youtube", "twitch", "kick", "tiktok", "facebook", "instagram", "x", "rumble", "odysee")
 
 
 @dataclass

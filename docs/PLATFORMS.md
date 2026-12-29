@@ -109,6 +109,18 @@ cannot be read.
 streamer's bearer token, every 20 s with `since_id`; the first query uses `start_time` so the
 backlog is never billed.
 
+**Rumble** (`streams/rumble.py`, experimental) — guest SSE feed the watch page itself
+reads (`web7.rumble.com/chat/api/chat/<id>/stream`, unofficial, no login, read-only).
+The stream id comes from the pasted live link (embed/chat-popup directly, watch link via
+the public oEmbed endpoint); a channel link alone is not followed to the current live.
+Rants map to paid messages; `delete_messages` retracts. HTTP 204 = chat over.
+
+**Odysee** (`streams/odysee.py`, experimental) — public commentron WebSocket
+(`wss://sockety.odysee.tv/ws/commentron?id=<claim>&category=<claim>&sub_category=viewer`,
+read-only, no login). The claim is resolved from the pasted link via Odysee's resolve
+proxy; a channel link follows `api.odysee.live/livestream/is_live` and waits offline.
+LBC support maps to a paid message; `removed` retracts.
+
 ## Official references
 
 * Twitch EventSub WebSocket: <https://dev.twitch.tv/docs/eventsub/handling-websocket-events/>

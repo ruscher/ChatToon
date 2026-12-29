@@ -31,6 +31,8 @@ CONNECTORS = {
     "facebook": "meta:FacebookConnector",
     "instagram": "meta:InstagramConnector",
     "x": "x:XConnector",
+    "rumble": "rumble:RumbleConnector",
+    "odysee": "odysee:OdyseeConnector",
 }
 
 

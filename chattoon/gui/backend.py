@@ -341,6 +341,8 @@ class Backend(QObject):
             "facebook": self.tr("Facebook Pages only, with a token from your own Meta app. Personal profiles cannot be read."),
             "instagram": self.tr("Professional accounts linked to a Facebook Page, with a token from your own Meta app."),
             "x": self.tr("No API exists for live video or Spaces chat. Can read replies to a post with your own paid API key."),
+            "rumble": self.tr("Unofficial public chat feed, no login. Paste the link of the live itself."),
+            "odysee": self.tr("Public live chat socket, no login. Paste your channel or the live link."),
         }
         accepts = {
             "youtube": self.tr("youtube.com/live/…, youtu.be/… or @channel"),
@@ -350,6 +352,8 @@ class Backend(QObject):
             "facebook": self.tr("facebook.com/YourPage or the link of a live video"),
             "instagram": self.tr("instagram.com/user or @user"),
             "x": self.tr("Link of the post that announces the live"),
+            "rumble": self.tr("rumble.com/… link of the live"),
+            "odysee": self.tr("odysee.com/@channel or @channel"),
         }
         return [dict(info, id=pid, note=notes.get(pid, ""), accepts=accepts.get(pid, info["accepts"]))
                 for pid, info in PLATFORMS.items()]

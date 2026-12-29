@@ -40,6 +40,8 @@ _HOSTS = {
     "facebook": {"facebook.com", "fb.com", "fb.watch"},
     "instagram": {"instagram.com"},
     "x": {"x.com", "twitter.com"},
+    "rumble": {"rumble.com"},
+    "odysee": {"odysee.com"},
 }
 
 
@@ -270,10 +272,47 @@ def _x_bare(raw: str) -> Detected:
     raise UrlError("invalid")
 
 
+_RUMBLE_NAME = re.compile(r"^[A-Za-z0-9_.-]{2,60}$")
+_ODYSEE_NAME = re.compile(r"^@[A-Za-z0-9_.-]{1,60}(:[0-9a-zA-Z]{1,40})?$")
+_RUMBLE_RESERVED = {"login", "signup", "search", "browse", "account", "settings", "terms", "privacy"}
+
+
+def _rumble(parsed, raw: str) -> Detected:
+    parts = _parts(parsed)
+    if not parts or parts[0].lower() in _RUMBLE_RESERVED:
+        raise UrlError("invalid")
+    path = "/".join(parts)
+    return Detected("rumble", f"https://rumble.com/{path}", path, f"rumble:{path.lower()}", "video")
+
+
+def _rumble_bare(raw: str) -> Detected:
+    name = raw.lstrip("@")
+    if not _RUMBLE_NAME.match(name):
+        raise UrlError("invalid")
+    return Detected("rumble", f"https://rumble.com/c/{name}", name, f"rumble:c/{name.lower()}")
+
+
+def _odysee(parsed, raw: str) -> Detected:
+    parts = _parts(parsed)
+    if not parts or not parts[0].startswith("@") or parts[0].startswith("@$"):
+        raise UrlError("invalid")
+    path = "/".join(parts[:2])
+    return Detected("odysee", f"https://odysee.com/{path}", parts[0],
+                    f"odysee:{path.lower()}", "video" if len(parts) > 1 else "channel")
+
+
+def _odysee_bare(raw: str) -> Detected:
+    name = raw if raw.startswith("@") else "@" + raw
+    if not _ODYSEE_NAME.match(name):
+        raise UrlError("invalid")
+    return Detected("odysee", f"https://odysee.com/{name}", name, f"odysee:{name.lower()}")
+
+
 _PARSERS = {"youtube": _youtube, "twitch": _twitch, "kick": _kick, "tiktok": _tiktok, "facebook": _facebook,
-            "instagram": _instagram, "x": _x}
+            "instagram": _instagram, "x": _x, "rumble": _rumble, "odysee": _odysee}
 _BARE = {"youtube": _youtube_bare, "twitch": _twitch_bare, "kick": _kick_bare, "tiktok": _tiktok_bare,
-         "facebook": _facebook_bare, "instagram": _instagram_bare, "x": _x_bare}
+         "facebook": _facebook_bare, "instagram": _instagram_bare, "x": _x_bare,
+         "rumble": _rumble_bare, "odysee": _odysee_bare}
 
 
 def source_key(platform: str, target: str) -> str:
