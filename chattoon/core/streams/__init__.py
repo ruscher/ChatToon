@@ -50,6 +50,16 @@ PLATFORMS: dict[str, dict] = {
         "accepts": "x.com/user/status/ID",
         "events": ["message"],
     },
+    "rumble": {
+        "label": "Rumble", "color": "#85c742", "glyph": "R", "support": "experimental", "auth": "none",
+        "accepts": "rumble.com/… (link of the live)",
+        "events": ["message", "paid"],
+    },
+    "odysee": {
+        "label": "Odysee", "color": "#ef1970", "glyph": "O", "support": "experimental", "auth": "none",
+        "accepts": "odysee.com/@channel, @channel",
+        "events": ["message", "paid"],
+    },
 }
 
 

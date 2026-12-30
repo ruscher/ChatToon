@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import copy
 import importlib.util
 import json
 import logging
@@ -17,7 +18,8 @@ from PySide6.QtQml import QJSValue
 
 from ..core import custom_character, extras, knowledge
 from ..core.brain import apply_preset
-from ..core.config import AISettings, AnimationSettings, DisplaySettings, OverlaySettings, ReadingSettings, VoiceSettings
+from ..core.config import (AISettings, AnimationSettings, DisplaySettings, OverlaySettings, ReadingSettings,
+                           VoiceSettings, normalize_text_display)
 from ..core.credentials import REDACTOR
 from ..core.privacy import scrub
 from ..core.characters import CHARACTERS, GESTURES, get_character
@@ -51,11 +53,11 @@ _RESETTABLE = {
     "ai.generation": ("ai", AISettings, ("temperature", "max_tokens", "context_window", "timeout", "keep_alive",
                                          "max_sentences", "max_chars", "memory_size", "adaptive", "math_tool",
                                          "validate", "reference")),
-    "overlay.appearance": ("overlay", OverlaySettings, ("show_bubble", "show_author", "show_platform", "scale",
+    "overlay.appearance": ("overlay", OverlaySettings, ("show_bubble", "text_display", "show_character", "show_author", "show_platform", "scale",
                                                         "position_x", "position_y", "rotation", "camera_zoom", "light",
                                                         "shadows", "quality", "fps", "bubble_seconds", "background")),
     "display": ("display", DisplaySettings, ("size", "width", "height", "x", "y", "screen", "keep_above",
-                                             "click_through", "locked", "skip_taskbar", "show_bubble")),
+                                             "click_through", "locked", "skip_taskbar", "show_bubble", "text_display", "show_character")),
     "reading": ("reading", ReadingSettings, ("mode", "platform", "max_chars", "pause", "voice_id")),
     "animation": ("animation", AnimationSettings, ("idle", "intensity", "frequency", "reduce_motion")),
     "voice": ("voice", VoiceSettings, ("enabled", "volume", "audio_output")),
@@ -340,6 +342,8 @@ class Backend(QObject):
             "facebook": self.tr("Facebook Pages only, with a token from your own Meta app. Personal profiles cannot be read."),
             "instagram": self.tr("Professional accounts linked to a Facebook Page, with a token from your own Meta app."),
             "x": self.tr("No API exists for live video or Spaces chat. Can read replies to a post with your own paid API key."),
+            "rumble": self.tr("Unofficial public chat feed, no login. Paste the link of the live itself."),
+            "odysee": self.tr("Public live chat socket, no login. Paste your channel or the live link."),
         }
         accepts = {
             "youtube": self.tr("youtube.com/live/…, youtu.be/… or @channel"),
@@ -349,6 +353,8 @@ class Backend(QObject):
             "facebook": self.tr("facebook.com/YourPage or the link of a live video"),
             "instagram": self.tr("instagram.com/user or @user"),
             "x": self.tr("Link of the post that announces the live"),
+            "rumble": self.tr("rumble.com/… link of the live"),
+            "odysee": self.tr("odysee.com/@channel or @channel"),
         }
         return [dict(info, id=pid, note=notes.get(pid, ""), accepts=accepts.get(pid, info["accepts"]))
                 for pid, info in PLATFORMS.items()]
@@ -472,6 +478,10 @@ class Backend(QObject):
         if value == current:
             return
         setattr(target, name, value)
+        if name == "text_display" and hasattr(target, "show_bubble"):
+            # bubble | subtitle | both | none, with the legacy switch kept in sync
+            target.text_display = normalize_text_display(value, target.show_bubble)
+            target.show_bubble = target.text_display in ("bubble", "both")
         if parts[:2] == ["current", "personality"] and name not in ("preset", "custom_prompt", "length"):
             self.settings.character_settings().personality.preset = "custom"  # a slider moved
         self.settings.save()
@@ -502,22 +512,36 @@ class Backend(QObject):
     # it goes on air, so tuning one never retunes another.
 
     def _stash_custom_settings(self, entry_id: str) -> None:
+        # A copy, never the live object: characters["custom"] is what the
+        # personality/voice pages edit, and sharing the object would let
+        # tuning the character now on air silently retune the stashed one.
         if entry_id and "custom" in self.settings.characters:
-            self.settings.characters[f"custom:{entry_id}"] = self.settings.characters["custom"]
+            self.settings.characters[f"custom:{entry_id}"] = copy.deepcopy(
+                self.settings.characters["custom"])
 
     def _activate_custom(self, entry: dict, previous_id: str = "") -> None:
-        """Sync name/base/settings to the entry now on air and select it."""
+        """Sync name/base/settings to the entry now on air and select it.
+
+        The entry's own saved voice/personality win. Editing the character
+        already on air (previous_id == entry id) keeps its live tuning even
+        if the editor's base changed; only a character with nothing saved
+        starts from its base. Either way the per-character copy is refreshed
+        from what actually went on air, so the two never drift apart.
+        """
         if previous_id and previous_id != entry["id"]:
             self._stash_custom_settings(previous_id)
         saved = self.settings.characters.get(f"custom:{entry['id']}")
-        if saved is not None:
-            self.settings.characters["custom"] = saved
-        elif previous_id != entry["id"] or "custom" not in self.settings.characters:
+        if previous_id == entry["id"] and "custom" in self.settings.characters:
+            pass  # editing the one on air: keep its current voice/personality
+        elif saved is not None:
+            self.settings.characters["custom"] = copy.deepcopy(saved)
+        else:
             base = get_character(entry.get("base") or "tux")
             if base.id == "custom":
                 base = get_character("tux")
             self.settings.characters["custom"] = base.default_settings(
                 self.settings.ai.reply_language)
+        self._stash_custom_settings(entry["id"])
         self.settings.custom_character_name = entry["name"]
         self.settings.custom_character_base = entry.get("base") or "tux"
         self.settings.save()

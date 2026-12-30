@@ -23,6 +23,7 @@ from PySide6.QtGui import QGuiApplication, QRegion
 from PySide6.QtQml import QQmlComponent, QQmlEngine
 
 from ..core.characters import CHARACTERS, get_character
+from ..core.config import normalize_text_display
 from .icons import character_icon
 from .kwin import KWinBridge
 
@@ -91,7 +92,8 @@ class CharacterWindow(QObject):
         base = self.backend.runtimeState.get("overlayUrl", "")
         if not base:
             return ""
-        return base + "?role=desktop&transparent=1" + ("" if self.settings.show_bubble else "&bubble=0")
+        return (base + f"?role=desktop&transparent=1&text={self.settings.text_display}"
+                f"&character={1 if self.settings.show_character else 0}")
 
     url = Property(str, _url, notify=changed)
 
@@ -234,8 +236,18 @@ class CharacterWindow(QObject):
 
     @Slot(bool)
     def setShowBubble(self, on: bool) -> None:  # noqa: N802
-        self._store(show_bubble=bool(on))
-        self.changed.emit()
+        self.setTextDisplay("bubble" if on else "none")
+
+    @Slot(str)
+    def setTextDisplay(self, mode: str) -> None:  # noqa: N802
+        mode = normalize_text_display(mode, self.settings.show_bubble)
+        self._store(text_display=mode, show_bubble=mode in ("bubble", "both"))
+        self.changed.emit()  # the window URL carries the mode: it reloads with it
+
+    @Slot(bool)
+    def setShowCharacter(self, on: bool) -> None:  # noqa: N802
+        self._store(show_character=bool(on))
+        self.changed.emit()  # the window URL carries it: it reloads with it
 
     @Slot(str)
     def moveToScreen(self, name: str) -> None:  # noqa: N802
@@ -279,6 +291,7 @@ class CharacterWindow(QObject):
     # -- internals -----------------------------------------------------------------------------
 
     def _on_config(self) -> None:
+        self._update_mask()  # show_character may have flipped from the settings page
         if self.backend.settings.character != self._character:
             self._character = self.backend.settings.character
             if self._window is not None:
@@ -387,9 +400,14 @@ class CharacterWindow(QObject):
         if self._menu_open:
             w.setMask(QRegion(0, 0, width, height))
             return
+        grip = QRect(width - 36, height - 36, 36, 36)
+        if not self.settings.show_character:
+            # text only: nothing invisible may block clicks; the grip corner still
+            # resizes and right-clicks there open the menu
+            w.setMask(QRegion(grip))
+            return
         # the character fills the lower ~56 % of the window (overlay.js frameDesktop)
         body = QRect(int(width * 0.1), int(height * 0.38), int(width * 0.8), int(height * 0.62))
-        grip = QRect(width - 36, height - 36, 36, 36)
         w.setMask(QRegion(body, QRegion.RegionType.Ellipse).united(QRegion(grip)))
 
     @Slot(int, int)

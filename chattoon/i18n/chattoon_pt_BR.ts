@@ -305,6 +305,14 @@
       <translation>Não existe API para o chat de vídeos ao vivo nem de Spaces. Dá para ler respostas a um post com sua própria chave paga da API.</translation>
     </message>
     <message>
+      <source>Unofficial public chat feed, no login. Paste the link of the live itself.</source>
+      <translation>Feed público não oficial do chat, sem login. Cole o link da live em si.</translation>
+    </message>
+    <message>
+      <source>Public live chat socket, no login. Paste your channel or the live link.</source>
+      <translation>Socket público do chat da live, sem login. Cole o seu canal ou o link da live.</translation>
+    </message>
+    <message>
       <source>youtube.com/live/…, youtu.be/… or @channel</source>
       <translation>youtube.com/live/…, youtu.be/… ou @canal</translation>
     </message>
@@ -331,6 +339,14 @@
     <message>
       <source>Link of the post that announces the live</source>
       <translation>Link do post que anuncia a live</translation>
+    </message>
+    <message>
+      <source>rumble.com/… link of the live</source>
+      <translation>link da live no rumble.com/…</translation>
+    </message>
+    <message>
+      <source>odysee.com/@channel or @channel</source>
+      <translation>odysee.com/@canal ou @canal</translation>
     </message>
     <message>
       <source>Choose an Ollama model first.</source>
@@ -832,16 +848,36 @@
       <translation>Grande</translation>
     </message>
     <message>
+      <source>Text on screen</source>
+      <translation>Texto na tela</translation>
+    </message>
+    <message>
+      <source>Bubble</source>
+      <translation>Balão</translation>
+    </message>
+    <message>
+      <source>Subtitle</source>
+      <translation>Legenda</translation>
+    </message>
+    <message>
+      <source>Both</source>
+      <translation>Os dois</translation>
+    </message>
+    <message>
+      <source>None</source>
+      <translation>Nenhum</translation>
+    </message>
+    <message>
+      <source>Show the character</source>
+      <translation>Mostrar o personagem</translation>
+    </message>
+    <message>
       <source>Above other windows</source>
       <translation>Acima das janelas</translation>
     </message>
     <message>
       <source>Lock in place</source>
       <translation>Travar no lugar</translation>
-    </message>
-    <message>
-      <source>Speech bubble</source>
-      <translation>Balão de fala</translation>
     </message>
     <message>
       <source>Clicks pass through</source>
@@ -946,8 +982,32 @@
       <translation>Travar posição e tamanho</translation>
     </message>
     <message>
-      <source>Speech bubble</source>
-      <translation>Balão de fala</translation>
+      <source>Text on screen</source>
+      <translation>Texto na tela</translation>
+    </message>
+    <message>
+      <source>Speech bubble above the character, subtitle at the bottom, both, or no text.</source>
+      <translation>Balão de fala acima do personagem, legenda embaixo, os dois, ou nenhum texto.</translation>
+    </message>
+    <message>
+      <source>Bubble</source>
+      <translation>Balão</translation>
+    </message>
+    <message>
+      <source>Subtitle</source>
+      <translation>Legenda</translation>
+    </message>
+    <message>
+      <source>Both</source>
+      <translation>Os dois</translation>
+    </message>
+    <message>
+      <source>None</source>
+      <translation>Nenhum</translation>
+    </message>
+    <message>
+      <source>Off: only the bubble and/or the subtitle appear, with no character.</source>
+      <translation>Desligado: só aparecem o balão e/ou a legenda, sem o personagem.</translation>
     </message>
     <message>
       <source>Let clicks pass through the character</source>
@@ -3011,8 +3071,36 @@
       <translation>Iluminação</translation>
     </message>
     <message>
-      <source>Speech bubble</source>
-      <translation>Balão de fala</translation>
+      <source>Show the character</source>
+      <translation>Mostrar o personagem</translation>
+    </message>
+    <message>
+      <source>Off: only the bubble and/or the subtitle appear, with no character.</source>
+      <translation>Desligado: só aparecem o balão e/ou a legenda, sem o personagem.</translation>
+    </message>
+    <message>
+      <source>Text on screen</source>
+      <translation>Texto na tela</translation>
+    </message>
+    <message>
+      <source>Speech bubble above the character, subtitle at the bottom, both, or no text.</source>
+      <translation>Balão de fala acima do personagem, legenda embaixo, os dois, ou nenhum texto.</translation>
+    </message>
+    <message>
+      <source>Bubble</source>
+      <translation>Balão</translation>
+    </message>
+    <message>
+      <source>Subtitle</source>
+      <translation>Legenda</translation>
+    </message>
+    <message>
+      <source>Both</source>
+      <translation>Os dois</translation>
+    </message>
+    <message>
+      <source>None</source>
+      <translation>Nenhum</translation>
     </message>
     <message>
       <source>Show the viewer's name</source>

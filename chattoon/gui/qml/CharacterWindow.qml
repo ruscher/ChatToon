@@ -40,7 +40,7 @@ Window {
         // without QtWebEngine (or before the overlay starts): the character's portrait
         Image {
             anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: parent.height * 0.05 }
-            visible: !web.active
+            visible: !web.active && win.disp.show_character
             width: parent.width * 0.7
             height: parent.height * 0.6
             fillMode: Image.PreserveAspectFit

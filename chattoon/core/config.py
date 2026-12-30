@@ -19,6 +19,17 @@ APP_ID = "chattoon"
 # original is copied to settings.json.v<old>.bak once before anything is overwritten.
 CONFIG_VERSION = 3
 
+# How the spoken text appears on screen: speech bubble above the character, a
+# film-style subtitle at the bottom, both, or no text at all.
+TEXT_DISPLAY_MODES = ("bubble", "subtitle", "both", "none")
+
+
+def normalize_text_display(value, show_bubble: bool = True) -> str:
+    """A valid text-display mode; anything unknown falls back to the old on/off switch."""
+    if value in TEXT_DISPLAY_MODES:
+        return value
+    return "bubble" if show_bubble else "none"
+
 
 def _xdg(var: str, fallback: str) -> Path:
     return Path(os.environ.get(var) or Path.home() / fallback) / APP_ID
@@ -177,7 +188,7 @@ class ChatSettings:
 
 # option names that could carry credentials never enter settings files or profiles
 SECRET_KEY = re.compile(r"token|secret|password|passwd|cookie|session|api.?key|bearer|verifier|auth.?code", re.I)
-PLATFORMS = ("youtube", "twitch", "kick", "tiktok", "facebook", "instagram", "x")
+PLATFORMS = ("youtube", "twitch", "kick", "tiktok", "facebook", "instagram", "x", "rumble", "odysee")
 
 
 @dataclass
@@ -225,7 +236,9 @@ class OverlaySettings:
     # HTTPS address of a reverse proxy on this computer that forwards to the overlay
     # (e.g. "https://example.org:8443"); "" keeps the overlay reachable only locally
     public_address: str = ""
-    show_bubble: bool = True
+    show_bubble: bool = True  # legacy on/off, kept in sync with text_display
+    text_display: str = "bubble"  # bubble | subtitle | both | none
+    show_character: bool = True  # False = only the bubble/subtitle, no avatar
     show_author: bool = True
     show_platform: bool = True  # small "Twitch • Ana" tag on the viewer's message
     scale: float = 1.0
@@ -248,6 +261,9 @@ class OverlaySettings:
     def __post_init__(self) -> None:
         if not self.token:
             self.token = secrets.token_urlsafe(12)
+        self.text_display = normalize_text_display(self.text_display, self.show_bubble)
+        self.show_bubble = self.text_display in ("bubble", "both")
+        self.show_character = self.show_character is not False
 
 
 @dataclass
@@ -266,7 +282,14 @@ class DisplaySettings:
     click_through: bool = False
     locked: bool = False
     skip_taskbar: bool = False
-    show_bubble: bool = True
+    show_bubble: bool = True  # legacy on/off, kept in sync with text_display
+    text_display: str = "bubble"  # bubble | subtitle | both | none
+    show_character: bool = True  # False = only the bubble/subtitle, no avatar
+
+    def __post_init__(self) -> None:
+        self.text_display = normalize_text_display(self.text_display, self.show_bubble)
+        self.show_bubble = self.text_display in ("bubble", "both")
+        self.show_character = self.show_character is not False
 
 
 @dataclass
@@ -336,6 +359,13 @@ class Settings:
                 except OSError:
                     pass
             settings.config_version = CONFIG_VERSION
+        if isinstance(data, dict):
+            # Saved before text_display existed: the old speech-bubble switch decides.
+            for section, target in (("overlay", settings.overlay), ("display", settings.display)):
+                raw = data.get(section)
+                if isinstance(raw, dict) and "text_display" not in raw and raw.get("show_bubble") is False:
+                    target.text_display = "none"
+                    target.show_bubble = False
         if isinstance(data, dict) and "reading" not in data:
             # Saved before message reading existed: keep answering directly, as the
             # streamer is used to. New installations read "name + message" by default.

@@ -145,3 +145,91 @@ def test_update_edits_only_that_entry():
     assert custom_character.load(leao["id"]) == LEAO
     with pytest.raises(custom_character.CustomCharacterError):
         custom_character.set_active("nao-existe")
+
+
+# -- index recovery: a corrupt catalogue must not lose the collection -------
+
+
+def _index_file(tmp_path):
+    return tmp_path / "custom-characters" / "index.json"
+
+
+@pytest.mark.parametrize("damage", ["{isto nao e json", "", "[]", '{"characters": "ops"}'])
+def test_corrupt_index_recovers_every_character(tmp_path, damage):
+    zebra = custom_character.add(ZEBRA, "Zebra de cartola", "tux")
+    leao = custom_character.add(LEAO, "Leão fofo", "cat")  # active
+    _index_file(tmp_path).write_text(damage, encoding="utf-8")
+
+    saved = custom_character.characters()
+    assert [c["id"] for c in saved] == [zebra["id"], leao["id"]]
+    # names/bases/active come back from the backup written beside the index
+    assert [c["name"] for c in saved] == ["Zebra de cartola", "Leão fofo"]
+    assert saved[1]["active"] and custom_character.load() == LEAO
+    assert custom_character.load(zebra["id"]) == ZEBRA
+    # the unreadable catalogue is preserved, and the repaired one parses
+    corrupt = tmp_path / "custom-characters" / "index.json.corrompido"
+    assert corrupt.read_text(encoding="utf-8") == damage
+    import json
+    assert json.loads(_index_file(tmp_path).read_text(encoding="utf-8"))["active"] == leao["id"]
+
+
+def test_corrupt_index_and_backup_rebuild_from_files(tmp_path):
+    custom_character.add(ZEBRA, "Zebra de cartola", "tux")
+    custom_character.add(LEAO, "Leão fofo", "cat")
+    folder = tmp_path / "custom-characters"
+    _index_file(tmp_path).write_text("{quebrado", encoding="utf-8")
+    (folder / "index.json.bak").write_text("{quebrado tambem", encoding="utf-8")
+
+    saved = custom_character.characters()
+    # rebuilt from the .js files: nobody is lost, names from the class names
+    assert {c["id"] for c in saved} == {"zebra-de-cartola", "leao-fofo"}
+    assert {c["name"] for c in saved} == {"Zebra", "Leao"}
+    assert custom_character.load("zebra-de-cartola") == ZEBRA
+    assert custom_character.load("leao-fofo") == LEAO
+    assert sum(c["active"] for c in saved) == 1
+
+
+def test_incomplete_index_is_repaired(tmp_path):
+    import json
+    zebra = custom_character.add(ZEBRA, "Zebra de cartola", "tux")
+    leao = custom_character.add(LEAO, "Leão fofo", "cat")
+    # missing fields, a dangling entry, an unknown active id, one entry gone
+    _index_file(tmp_path).write_text(json.dumps({
+        "active": "nao-existe",
+        "characters": [{"id": zebra["id"]},
+                       {"id": "fantasma", "name": "Fantasma", "base": "cat"},
+                       {"name": "Sem id"}],
+    }), encoding="utf-8")
+    (tmp_path / "custom-characters" / "index.json.bak").unlink()
+
+    saved = custom_character.characters()
+    # the forgotten lion is re-adopted from its file, the ghost is dropped
+    assert [c["id"] for c in saved] == [zebra["id"], leao["id"]]
+    assert saved[0]["name"] == "Zebra" and saved[0]["base"] == "tux"  # refilled
+    assert saved[0]["active"]  # unknown active falls back to the first
+    assert custom_character.load(leao["id"]) == LEAO
+
+
+def test_missing_index_recovers_and_add_never_overwrites(tmp_path):
+    zebra = custom_character.add(ZEBRA, "Zebra", "tux")
+    folder = tmp_path / "custom-characters"
+    _index_file(tmp_path).unlink()
+    (folder / "index.json.bak").unlink()
+
+    assert [c["id"] for c in custom_character.characters()] == [zebra["id"]]
+    # adding a same-named character beside the recovered one keeps both files
+    second = custom_character.add(LEAO, "Zebra", "cat")
+    assert second["id"] != zebra["id"]
+    assert custom_character.load(zebra["id"]) == ZEBRA
+    assert custom_character.load(second["id"]) == LEAO
+
+
+def test_corrupt_index_with_only_legacy_slot_adopts_it(tmp_path):
+    (tmp_path / "custom-character.js").write_text(ZEBRA, encoding="utf-8")
+    folder = tmp_path / "custom-characters"
+    folder.mkdir()
+    _index_file(tmp_path).write_text("{quebrado", encoding="utf-8")
+
+    saved = custom_character.characters()
+    assert len(saved) == 1 and saved[0]["active"]
+    assert custom_character.load() == ZEBRA

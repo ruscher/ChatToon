@@ -291,7 +291,7 @@ Page {
         AppButton {
             compact: true; variant: "secondary"; iconName: "plus"
             text: qsTr("New custom character")
-            onClicked: { customSection.editingId = ""; customName.text = ""; customCode.text = ""; customUrl.text = "" }
+            onClicked: { customSection.editingId = ""; customName.text = ""; customCode.text = ""; customUrl.text = ""; customBase.current = cfg.custom_character_base || "tux" }
         }
         RowLayout {
             Layout.fillWidth: true
@@ -305,7 +305,11 @@ Page {
             Segmented {
                 id: customBase
                 model: backend.characters.filter(c => c.id !== "custom").map(c => ({ value: c.id, label: c.name }))
-                current: cfg.custom_character_base || "tux"
+                // Not bound to cfg.custom_character_base: that follows whoever
+                // is on air, so switching characters while editing another
+                // one would silently change the base this edit saves with.
+                // The editor sets it when an entry is loaded (Edit / onCompleted).
+                current: "tux"
             }
             Item { Layout.fillWidth: true }
         }
@@ -338,6 +342,8 @@ Page {
                     customName.text = active.name
                     customBase.current = active.base || "tux"
                     text = backend.customCharacterCode(active.id)
+                } else {
+                    customBase.current = cfg.custom_character_base || "tux"
                 }
             }
             Connections {
