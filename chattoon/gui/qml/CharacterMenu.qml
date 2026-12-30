@@ -194,6 +194,20 @@ Popup {
             }
         }
 
+        // spoken text: bubble, subtitle, both or none
+        ColumnLayout {
+            Layout.fillWidth: true
+            spacing: 6
+            Text { text: qsTr("Text on screen"); color: Theme.textFaint; font.pixelSize: 11; font.weight: Font.DemiBold; font.capitalization: Font.AllUppercase }
+            Segmented {
+                Layout.alignment: Qt.AlignHCenter
+                model: [{ value: "bubble", label: qsTr("Bubble") }, { value: "subtitle", label: qsTr("Subtitle") },
+                        { value: "both", label: qsTr("Both") }, { value: "none", label: qsTr("None") }]
+                current: root.disp.text_display
+                onActivated: v => root.controller.setTextDisplay(v)
+            }
+        }
+
         // quick switches
         GridLayout {
             Layout.fillWidth: true
@@ -209,11 +223,6 @@ Popup {
                 iconName: "lock"; label: qsTr("Lock in place")
                 on: root.disp.locked
                 onToggled: root.controller.setLocked(!on)
-            }
-            Tile {
-                iconName: "chat"; label: qsTr("Speech bubble")
-                on: root.disp.show_bubble
-                onToggled: root.controller.setShowBubble(!on)
             }
             Tile {
                 iconName: "pointer"; label: qsTr("Clicks pass through")

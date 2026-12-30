@@ -23,6 +23,7 @@ from PySide6.QtGui import QGuiApplication, QRegion
 from PySide6.QtQml import QQmlComponent, QQmlEngine
 
 from ..core.characters import CHARACTERS, get_character
+from ..core.config import normalize_text_display
 from .icons import character_icon
 from .kwin import KWinBridge
 
@@ -91,7 +92,7 @@ class CharacterWindow(QObject):
         base = self.backend.runtimeState.get("overlayUrl", "")
         if not base:
             return ""
-        return base + "?role=desktop&transparent=1" + ("" if self.settings.show_bubble else "&bubble=0")
+        return base + f"?role=desktop&transparent=1&text={self.settings.text_display}"
 
     url = Property(str, _url, notify=changed)
 
@@ -234,8 +235,13 @@ class CharacterWindow(QObject):
 
     @Slot(bool)
     def setShowBubble(self, on: bool) -> None:  # noqa: N802
-        self._store(show_bubble=bool(on))
-        self.changed.emit()
+        self.setTextDisplay("bubble" if on else "none")
+
+    @Slot(str)
+    def setTextDisplay(self, mode: str) -> None:  # noqa: N802
+        mode = normalize_text_display(mode, self.settings.show_bubble)
+        self._store(text_display=mode, show_bubble=mode in ("bubble", "both"))
+        self.changed.emit()  # the window URL carries the mode: it reloads with it
 
     @Slot(str)
     def moveToScreen(self, name: str) -> None:  # noqa: N802

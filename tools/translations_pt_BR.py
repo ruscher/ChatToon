@@ -320,6 +320,18 @@ PT_BR = {
     "Speak the replies": "Falar as respostas",
     "Speaking": "Falando",
     "Speech bubble": "Balão de fala",
+    "Unofficial public chat feed, no login. Paste the link of the live itself.":
+        "Feed público não oficial do chat, sem login. Cole o link da live em si.",
+    "Public live chat socket, no login. Paste your channel or the live link.":
+        "Socket público do chat da live, sem login. Cole o seu canal ou o link da live.",
+    "rumble.com/… link of the live": "link da live no rumble.com/…",
+    "odysee.com/@channel or @channel": "odysee.com/@canal ou @canal",
+    "Text on screen": "Texto na tela",
+    "Bubble": "Balão",
+    "Subtitle": "Legenda",
+    "None": "Nenhum",
+    "Speech bubble above the character, subtitle at the bottom, both, or no text.":
+        "Balão de fala acima do personagem, legenda embaixo, os dois, ou nenhum texto.",
     "Speech comes from TTS BigLinux (RHVoice, Piper, espeak-ng). Each character can have its own voice.": "A fala vem do TTS BigLinux (RHVoice, Piper, espeak-ng). Cada personagem pode ter a sua voz.",
     "Speed": "Velocidade",
     "Start": "Iniciar",

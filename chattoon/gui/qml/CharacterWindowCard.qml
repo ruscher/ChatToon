@@ -58,8 +58,14 @@ ColumnLayout {
     }
     SettingRow {
         visible: !root.compact
-        label: qsTr("Speech bubble")
-        AppSwitch { checked: root.d.show_bubble; onToggled: root.ctl.setShowBubble(checked); Accessible.name: qsTr("Speech bubble") }
+        label: qsTr("Text on screen")
+        description: qsTr("Speech bubble above the character, subtitle at the bottom, both, or no text.")
+        Segmented {
+            model: [{ value: "bubble", label: qsTr("Bubble") }, { value: "subtitle", label: qsTr("Subtitle") },
+                    { value: "both", label: qsTr("Both") }, { value: "none", label: qsTr("None") }]
+            current: root.d.text_display
+            onActivated: v => root.ctl.setTextDisplay(v)
+        }
     }
     SettingRow {
         visible: !root.compact

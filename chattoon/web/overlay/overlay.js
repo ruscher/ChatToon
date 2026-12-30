@@ -25,8 +25,12 @@ if ((role === "preview" || demo) && !params.has("transparent")) document.body.cl
 if (params.get("theme") === "light") document.body.classList.add("light");
 if (role === "desktop") document.body.classList.add("desktop");
 
+const TEXT_MODES = ["bubble", "subtitle", "both", "none"];
+const urlTextMode = TEXT_MODES.includes(params.get("text")) ? params.get("text")
+  : params.get("bubble") === "0" ? "none" : "bubble";
 const config = {
-  character: demo || "worm", color: params.get("color") || "", showBubble: params.get("bubble") !== "0", showAuthor: true,
+  character: demo || "worm", color: params.get("color") || "", showBubble: urlTextMode === "bubble" || urlTextMode === "both",
+  textDisplay: urlTextMode, showAuthor: true,
   scale: 1, x: 0, y: -0.15, rotation: Number(params.get("rot") || 0), light: 1, shadows: true, quality: params.get("quality") || "high",
   fps: Number(params.get("fps") || 60), bubbleSeconds: 2.5, background: "transparent", zoom: Number(params.get("zoom") || 1),
   idle: params.get("idle") !== "0", intensity: params.get("intensity") || "normal",
@@ -125,12 +129,22 @@ function frameDesktop() {
   camera.lookAt(centerX, centerY, 0);
 }
 
+// spoken text on screen: bubble above the head, subtitle at the bottom, both, or none
+const textMode = () => (TEXT_MODES.includes(config.textDisplay) ? config.textDisplay
+  : config.showBubble === false ? "none" : "bubble");
+const wantsBubble = () => textMode() === "bubble" || textMode() === "both";
+const wantsSubtitle = () => textMode() === "subtitle" || textMode() === "both";
+
 function applyConfig(next) {
   const qualityChanged = next.quality && next.quality !== config.quality;
   const characterChanged = next.character && (next.character !== config.character || next.color !== config.color
     || (next.character === "custom" && next.customVersion !== config.customVersion));
   Object.assign(config, next);
-  if (role === "desktop") Object.assign(config, DESKTOP, { showBubble: params.get("bubble") !== "0" });
+  // the desktop window carries its own mode in the URL; OBS/preview follow the server config
+  if (role === "desktop") Object.assign(config, DESKTOP, { textDisplay: urlTextMode });
+  config.showBubble = wantsBubble();
+  if (!wantsBubble()) bubble.classList.remove("show", "waiting");
+  if (!wantsSubtitle()) subtitle.classList.remove("show");
   if (qualityChanged) createRenderer();
   if (characterChanged || !character || qualityChanged) loadCharacter();
   character?.configure(animationConfig());
@@ -220,6 +234,9 @@ const bubbleText = bubble.querySelector(".text");
 const bubbleAuthor = bubble.querySelector(".author");
 const bubbleLabel = bubble.querySelector(".label");
 const bubblePlatform = bubble.querySelector(".platform");
+const subtitle = document.getElementById("subtitle");
+const subtitleText = subtitle.querySelector(".text");
+const subtitleAuthor = subtitle.querySelector(".author");
 let bubbleHideAt = 0;
 let swapTimer = 0;
 // the overlay follows the reply language (it is seen by viewers and in the app's preview)
@@ -265,31 +282,52 @@ function fillBubble(text, author, kind, extra = {}) {
   if (extra.reveal === false) revealBubble(1);
 }
 
+function fillSubtitle(text, author, kind) {
+  // film style: just the line, with who said it when the viewer's message is being read
+  subtitleAuthor.textContent = kind === "reading" && author ? `${author}: ` : "";
+  subtitleText.textContent = "";
+  const shown = document.createElement("span");
+  const pending = document.createElement("span");
+  pending.className = "pending";
+  pending.textContent = text; // textContent: chat text is never parsed as HTML
+  subtitleText.append(shown, pending);
+}
+
 function showBubble(text, author, kind = "reply", extra = {}) {
-  if (!config.showBubble) return;
+  if (!wantsBubble() && !wantsSubtitle()) return;
   clearTimeout(swapTimer);
   bubbleHideAt = Infinity;
-  if (bubble.classList.contains("show") && !capture) {
+  const fill = () => {
+    if (wantsBubble()) { fillBubble(text, author, kind, extra); bubble.classList.add("show"); }
+    if (wantsSubtitle()) { fillSubtitle(text, author, kind); subtitle.classList.add("show"); }
+    if (extra.reveal === false) revealBubble(1);
+  };
+  const visible = bubble.classList.contains("show") || subtitle.classList.contains("show");
+  if (visible && !capture) {
     bubble.classList.add("swap"); // fade the old line out, then the new one in
-    swapTimer = setTimeout(() => { fillBubble(text, author, kind, extra); bubble.classList.remove("swap"); }, 150);
+    subtitle.classList.add("swap");
+    swapTimer = setTimeout(() => { fill(); bubble.classList.remove("swap"); subtitle.classList.remove("swap"); }, 150);
   } else {
-    fillBubble(text, author, kind, extra);
-    bubble.classList.add("show");
+    fill();
   }
 }
 
 function hideBubble() {
   bubble.classList.remove("show", "waiting");
+  subtitle.classList.remove("show");
   bubbleHideAt = Infinity;
 }
 
 function revealBubble(fraction) {
-  const [shown, pending] = bubbleText.children;
-  if (!shown || bubble.classList.contains("swap")) return;
-  const full = shown.textContent + pending.textContent;
-  const n = Math.min(full.length, Math.ceil(full.length * Math.min(1, fraction * 1.15)));
-  shown.textContent = full.slice(0, n);
-  pending.textContent = full.slice(n);
+  if (bubble.classList.contains("swap") || subtitle.classList.contains("swap")) return;
+  for (const el of [bubbleText, subtitleText]) {
+    const [shown, pending] = el.children;
+    if (!shown || !pending) continue;
+    const full = shown.textContent + pending.textContent;
+    const n = Math.min(full.length, Math.ceil(full.length * Math.min(1, fraction * 1.15)));
+    shown.textContent = full.slice(0, n);
+    pending.textContent = full.slice(n);
+  }
 }
 
 const _anchor = new THREE.Vector3();
@@ -412,7 +450,7 @@ function stopSpeech(hard) {
   state.speech = null;
   if (hard) { clearTimeout(swapTimer); bubbleHideAt = clock() + 0.2; return; }
   // after the viewer's message the bubble stays while the reply is being prepared
-  if (s?.kind === "reading") { bubbleHideAt = Infinity; bubble.classList.add("waiting"); }
+  if (s?.kind === "reading") { bubbleHideAt = Infinity; if (wantsBubble()) bubble.classList.add("waiting"); }
   else bubbleHideAt = clock() + config.bubbleSeconds;
 }
 
@@ -505,7 +543,8 @@ function onState(msg) {
   const before = state.phase;
   state.phase = msg.phase || "idle";
   // the viewer's message stays up while the avatar thinks; it goes if no reply comes
-  if (state.phase === "idle" && before !== "idle" && bubble.classList.contains("viewer") && bubbleHideAt === Infinity)
+  if (state.phase === "idle" && before !== "idle" && bubbleHideAt === Infinity
+      && (bubble.classList.contains("viewer") || subtitle.classList.contains("show")))
     bubbleHideAt = clock() + 0.8;
 }
 
@@ -603,6 +642,10 @@ if (capture) {
       ? { ...bubble.getBoundingClientRect().toJSON(), viewer: bubble.classList.contains("viewer"),
           waiting: bubble.classList.contains("waiting"), text: bubbleText.textContent, author: bubbleAuthor.textContent,
           platform: bubblePlatform.textContent, label: bubbleLabel.textContent }
+      : null),
+    subtitle: () => (subtitle.classList.contains("show")
+      ? { ...subtitle.getBoundingClientRect().toJSON(), text: subtitleText.textContent,
+          author: subtitleAuthor.textContent }
       : null),
     headScreen: () => {
       const v = new THREE.Vector3();

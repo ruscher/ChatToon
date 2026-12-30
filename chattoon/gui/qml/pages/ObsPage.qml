@@ -60,7 +60,16 @@ Page {
             LabeledSlider { visible: cfg.advanced; label: qsTr("Rotation"); from: -60; to: 60; value: o.rotation; suffix: "°"; onMoved: v => backend.setConfig("overlay.rotation", v) }
             LabeledSlider { visible: cfg.advanced; label: qsTr("Camera zoom"); from: 0.5; to: 2.5; stepSize: 0.05; decimals: 2; value: o.camera_zoom; onMoved: v => backend.setConfig("overlay.camera_zoom", v) }
             LabeledSlider { visible: cfg.advanced; label: qsTr("Lighting"); from: 0.3; to: 2; stepSize: 0.05; decimals: 2; value: o.light; onMoved: v => backend.setConfig("overlay.light", v) }
-            SettingRow { label: qsTr("Speech bubble"); AppSwitch { checked: o.show_bubble; onToggled: backend.setConfig("overlay.show_bubble", checked) } }
+            SettingRow {
+                label: qsTr("Text on screen")
+                description: qsTr("Speech bubble above the character, subtitle at the bottom, both, or no text.")
+                Segmented {
+                    model: [{ value: "bubble", label: qsTr("Bubble") }, { value: "subtitle", label: qsTr("Subtitle") },
+                            { value: "both", label: qsTr("Both") }, { value: "none", label: qsTr("None") }]
+                    current: o.text_display
+                    onActivated: v => backend.setConfig("overlay.text_display", v)
+                }
+            }
             SettingRow { label: qsTr("Show the viewer's name"); AppSwitch { checked: o.show_author; onToggled: backend.setConfig("overlay.show_author", checked) } }
             SettingRow {
                 label: qsTr("Show the platform of the message")

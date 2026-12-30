@@ -18,7 +18,8 @@ from PySide6.QtQml import QJSValue
 
 from ..core import custom_character, extras, knowledge
 from ..core.brain import apply_preset
-from ..core.config import AISettings, AnimationSettings, DisplaySettings, OverlaySettings, ReadingSettings, VoiceSettings
+from ..core.config import (AISettings, AnimationSettings, DisplaySettings, OverlaySettings, ReadingSettings,
+                           VoiceSettings, normalize_text_display)
 from ..core.credentials import REDACTOR
 from ..core.privacy import scrub
 from ..core.characters import CHARACTERS, GESTURES, get_character
@@ -52,11 +53,11 @@ _RESETTABLE = {
     "ai.generation": ("ai", AISettings, ("temperature", "max_tokens", "context_window", "timeout", "keep_alive",
                                          "max_sentences", "max_chars", "memory_size", "adaptive", "math_tool",
                                          "validate", "reference")),
-    "overlay.appearance": ("overlay", OverlaySettings, ("show_bubble", "show_author", "show_platform", "scale",
+    "overlay.appearance": ("overlay", OverlaySettings, ("show_bubble", "text_display", "show_author", "show_platform", "scale",
                                                         "position_x", "position_y", "rotation", "camera_zoom", "light",
                                                         "shadows", "quality", "fps", "bubble_seconds", "background")),
     "display": ("display", DisplaySettings, ("size", "width", "height", "x", "y", "screen", "keep_above",
-                                             "click_through", "locked", "skip_taskbar", "show_bubble")),
+                                             "click_through", "locked", "skip_taskbar", "show_bubble", "text_display")),
     "reading": ("reading", ReadingSettings, ("mode", "platform", "max_chars", "pause", "voice_id")),
     "animation": ("animation", AnimationSettings, ("idle", "intensity", "frequency", "reduce_motion")),
     "voice": ("voice", VoiceSettings, ("enabled", "volume", "audio_output")),
@@ -477,6 +478,10 @@ class Backend(QObject):
         if value == current:
             return
         setattr(target, name, value)
+        if name == "text_display" and hasattr(target, "show_bubble"):
+            # bubble | subtitle | both | none, with the legacy switch kept in sync
+            target.text_display = normalize_text_display(value, target.show_bubble)
+            target.show_bubble = target.text_display in ("bubble", "both")
         if parts[:2] == ["current", "personality"] and name not in ("preset", "custom_prompt", "length"):
             self.settings.character_settings().personality.preset = "custom"  # a slider moved
         self.settings.save()
