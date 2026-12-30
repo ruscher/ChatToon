@@ -96,6 +96,11 @@ body.capture #subtitle { transition: none !important; }
 #bubble.side-left::after { left: auto; right: -24px; top: var(--tail, 50%); bottom: auto; transform: translateY(-50%) rotate(45deg); border-radius: 0 8px 0 0; }
 body.capture #bubble, body.capture #bubble .text, body.capture #bubble .head { transition: none !important; }
 
+/* text-only mode: no character, so the bubble loses its tail and may grow wider */
+body.no-character #bubble { max-width: min(72vw, 760px); }
+body.no-character #bubble::after { display: none; }
+body.desktop.no-character #bubble { max-width: 92vw; }
+
 /* the character window on the desktop: a narrow window, so a compact bubble */
 body.desktop #bubble { max-width: 88vw; min-width: 90px; padding: 10px 14px 12px; border-radius: 16px;
   font-size: clamp(13px, 3.9vw, 20px); line-height: 1.24;

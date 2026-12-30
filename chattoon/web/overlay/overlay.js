@@ -28,9 +28,10 @@ if (role === "desktop") document.body.classList.add("desktop");
 const TEXT_MODES = ["bubble", "subtitle", "both", "none"];
 const urlTextMode = TEXT_MODES.includes(params.get("text")) ? params.get("text")
   : params.get("bubble") === "0" ? "none" : "bubble";
+const urlShowCharacter = params.get("character") !== "0";
 const config = {
   character: demo || "worm", color: params.get("color") || "", showBubble: urlTextMode === "bubble" || urlTextMode === "both",
-  textDisplay: urlTextMode, showAuthor: true,
+  textDisplay: urlTextMode, showCharacter: urlShowCharacter, showAuthor: true,
   scale: 1, x: 0, y: -0.15, rotation: Number(params.get("rot") || 0), light: 1, shadows: true, quality: params.get("quality") || "high",
   fps: Number(params.get("fps") || 60), bubbleSeconds: 2.5, background: "transparent", zoom: Number(params.get("zoom") || 1),
   idle: params.get("idle") !== "0", intensity: params.get("intensity") || "normal",
@@ -141,8 +142,12 @@ function applyConfig(next) {
     || (next.character === "custom" && next.customVersion !== config.customVersion));
   Object.assign(config, next);
   // the desktop window carries its own mode in the URL; OBS/preview follow the server config
-  if (role === "desktop") Object.assign(config, DESKTOP, { textDisplay: urlTextMode });
+  if (role === "desktop") Object.assign(config, DESKTOP, { textDisplay: urlTextMode, showCharacter: urlShowCharacter });
+  config.showCharacter = config.showCharacter !== false;
   config.showBubble = wantsBubble();
+  // text-only mode: no avatar (nor its shadow), just the bubble and/or the subtitle
+  document.body.classList.toggle("no-character", !config.showCharacter);
+  if (stage) stage.visible = config.showCharacter;
   if (!wantsBubble()) bubble.classList.remove("show", "waiting");
   if (!wantsSubtitle()) subtitle.classList.remove("show");
   if (qualityChanged) createRenderer();
@@ -335,8 +340,17 @@ const _side = new THREE.Vector3();
 let bubbleAbove = true;
 
 function placeBubble() {
-  if (!character || !bubble.classList.contains("show")) return;
+  if (!bubble.classList.contains("show")) return;
   const w = window.innerWidth, h = window.innerHeight;
+  if (!config.showCharacter || !character) {
+    // no head to point at: the bubble sits centred, above the subtitle when both show
+    const bw = bubble.offsetWidth, bh = bubble.offsetHeight, margin = 12;
+    bubble.classList.remove("side-left", "side-right");
+    bubble.style.left = `${Math.min(w - bw / 2 - margin, Math.max(bw / 2 + margin, w / 2))}px`;
+    const floor = wantsSubtitle() ? h * 0.8 : h * 0.92;
+    bubble.style.top = `${Math.max(bh + margin, Math.min(floor, h - margin))}px`;
+    return;
+  }
   const toScreen = (v) => ({ x: (v.x * 0.5 + 0.5) * w, y: (-v.y * 0.5 + 0.5) * h });
   // the anchor rides on the head: the bubble follows hats, ears and jumps, never covering the face
   if (character.bubbleAnchor) character.bubbleAnchor.getWorldPosition(_anchor);
@@ -505,7 +519,7 @@ function frame(now) {
   if (!s && seconds > bubbleHideAt) hideBubble();
   const phase = s ? (s.kind === "reading" ? "reading" : "speaking")
     : (state.phase === "speaking" || state.phase === "reading" ? "idle" : state.phase);
-  character?.update(dt, seconds, { phase, app: state.app, mouth: mouthLevel() });
+  if (config.showCharacter) character?.update(dt, seconds, { phase, app: state.app, mouth: mouthLevel() });
   if (character && shadow) {
     const lift = Math.max(0, character.root.position.y);
     shadow.scale.setScalar(1 - Math.min(0.5, lift * 0.4));
@@ -627,7 +641,7 @@ if (capture) {
         if (s) revealBubble(lineProgress(s));
         if (!s && captureClock > bubbleHideAt) hideBubble();
         const phase = s ? (s.kind === "reading" ? "reading" : "speaking") : state.phase;
-        character?.update(1 / 60, captureClock, { phase, app: state.app, mouth: mouthLevel() });
+        if (config.showCharacter) character?.update(1 / 60, captureClock, { phase, app: state.app, mouth: mouthLevel() });
       }
       renderer.render(scene, camera);
       placeBubble();
@@ -655,6 +669,7 @@ if (capture) {
       return { x: (v.x * 0.5 + 0.5) * window.innerWidth, y: (-v.y * 0.5 + 0.5) * window.innerHeight };
     },
     character: () => character,
+    characterVisible: () => !!(config.showCharacter && stage?.visible && character),
   };
 }
 

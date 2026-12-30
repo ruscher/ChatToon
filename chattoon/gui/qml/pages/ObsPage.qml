@@ -61,6 +61,11 @@ Page {
             LabeledSlider { visible: cfg.advanced; label: qsTr("Camera zoom"); from: 0.5; to: 2.5; stepSize: 0.05; decimals: 2; value: o.camera_zoom; onMoved: v => backend.setConfig("overlay.camera_zoom", v) }
             LabeledSlider { visible: cfg.advanced; label: qsTr("Lighting"); from: 0.3; to: 2; stepSize: 0.05; decimals: 2; value: o.light; onMoved: v => backend.setConfig("overlay.light", v) }
             SettingRow {
+                label: qsTr("Show the character")
+                description: qsTr("Off: only the bubble and/or the subtitle appear, with no character.")
+                AppSwitch { checked: o.show_character; onToggled: backend.setConfig("overlay.show_character", checked); Accessible.name: qsTr("Show the character") }
+            }
+            SettingRow {
                 label: qsTr("Text on screen")
                 description: qsTr("Speech bubble above the character, subtitle at the bottom, both, or no text.")
                 Segmented {

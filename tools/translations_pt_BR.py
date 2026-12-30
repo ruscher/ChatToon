@@ -327,6 +327,8 @@ PT_BR = {
     "rumble.com/… link of the live": "link da live no rumble.com/…",
     "odysee.com/@channel or @channel": "odysee.com/@canal ou @canal",
     "Text on screen": "Texto na tela",
+    "Off: only the bubble and/or the subtitle appear, with no character.":
+        "Desligado: só aparecem o balão e/ou a legenda, sem o personagem.",
     "Bubble": "Balão",
     "Subtitle": "Legenda",
     "None": "Nenhum",

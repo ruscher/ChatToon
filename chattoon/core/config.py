@@ -238,6 +238,7 @@ class OverlaySettings:
     public_address: str = ""
     show_bubble: bool = True  # legacy on/off, kept in sync with text_display
     text_display: str = "bubble"  # bubble | subtitle | both | none
+    show_character: bool = True  # False = only the bubble/subtitle, no avatar
     show_author: bool = True
     show_platform: bool = True  # small "Twitch • Ana" tag on the viewer's message
     scale: float = 1.0
@@ -262,6 +263,7 @@ class OverlaySettings:
             self.token = secrets.token_urlsafe(12)
         self.text_display = normalize_text_display(self.text_display, self.show_bubble)
         self.show_bubble = self.text_display in ("bubble", "both")
+        self.show_character = self.show_character is not False
 
 
 @dataclass
@@ -282,10 +284,12 @@ class DisplaySettings:
     skip_taskbar: bool = False
     show_bubble: bool = True  # legacy on/off, kept in sync with text_display
     text_display: str = "bubble"  # bubble | subtitle | both | none
+    show_character: bool = True  # False = only the bubble/subtitle, no avatar
 
     def __post_init__(self) -> None:
         self.text_display = normalize_text_display(self.text_display, self.show_bubble)
         self.show_bubble = self.text_display in ("bubble", "both")
+        self.show_character = self.show_character is not False
 
 
 @dataclass

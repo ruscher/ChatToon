@@ -868,6 +868,10 @@
       <translation>Nenhum</translation>
     </message>
     <message>
+      <source>Show the character</source>
+      <translation>Mostrar o personagem</translation>
+    </message>
+    <message>
       <source>Above other windows</source>
       <translation>Acima das janelas</translation>
     </message>
@@ -1000,6 +1004,10 @@
     <message>
       <source>None</source>
       <translation>Nenhum</translation>
+    </message>
+    <message>
+      <source>Off: only the bubble and/or the subtitle appear, with no character.</source>
+      <translation>Desligado: só aparecem o balão e/ou a legenda, sem o personagem.</translation>
     </message>
     <message>
       <source>Let clicks pass through the character</source>
@@ -3061,6 +3069,14 @@
     <message>
       <source>Lighting</source>
       <translation>Iluminação</translation>
+    </message>
+    <message>
+      <source>Show the character</source>
+      <translation>Mostrar o personagem</translation>
+    </message>
+    <message>
+      <source>Off: only the bubble and/or the subtitle appear, with no character.</source>
+      <translation>Desligado: só aparecem o balão e/ou a legenda, sem o personagem.</translation>
     </message>
     <message>
       <source>Text on screen</source>

@@ -215,6 +215,11 @@ Popup {
             columnSpacing: 8
             rowSpacing: 8
             Tile {
+                iconName: "eye"; label: qsTr("Show the character")
+                on: root.disp.show_character
+                onToggled: root.controller.setShowCharacter(!on)
+            }
+            Tile {
                 iconName: "pin"; label: qsTr("Above other windows")
                 on: root.disp.keep_above; available: root.caps.keepAbove
                 onToggled: root.controller.setKeepAbove(!on)

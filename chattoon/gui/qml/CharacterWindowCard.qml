@@ -69,6 +69,12 @@ ColumnLayout {
     }
     SettingRow {
         visible: !root.compact
+        label: qsTr("Show the character")
+        description: qsTr("Off: only the bubble and/or the subtitle appear, with no character.")
+        AppSwitch { checked: root.d.show_character; onToggled: root.ctl.setShowCharacter(checked); Accessible.name: qsTr("Show the character") }
+    }
+    SettingRow {
+        visible: !root.compact
         label: qsTr("Let clicks pass through the character")
         description: qsTr("The character becomes untouchable: clicks go to the windows below. Turn it off here to drag it again.")
         AppSwitch { checked: root.d.click_through; enabled: root.caps.clickThrough; onToggled: root.ctl.setClickThrough(checked); Accessible.name: qsTr("Let clicks pass through the character") }

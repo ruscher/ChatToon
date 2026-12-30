@@ -1369,7 +1369,7 @@ class ChatToonEngine:
             "type": "config", "character": self.settings.character, "color": cs.color or self.character.color,
             "customVersion": custom_character.version(),
             "name": self.character.name, "showBubble": o.text_display in ("bubble", "both"),
-            "textDisplay": o.text_display, "showAuthor": o.show_author,
+            "textDisplay": o.text_display, "showCharacter": o.show_character, "showAuthor": o.show_author,
             "scale": o.scale, "x": o.position_x, "y": o.position_y, "rotation": o.rotation,
             "zoom": o.camera_zoom, "light": o.light, "shadows": o.shadows, "quality": o.quality,
             "fps": o.fps, "bubbleSeconds": o.bubble_seconds, "background": o.background,
